@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  User, CreditCard, LifeBuoy, LogOut,
+  User, CreditCard, LifeBuoy, LogOut, Settings,
 } from 'lucide-react'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { getOverallUsage, getUsageMetrics } from '@/lib/clinicOSProduct'
@@ -104,6 +104,7 @@ export function AccountMenu({ base }: { base: string }) {
       ),
     },
     { kind: 'item', id: 'account', label: 'الحساب', icon: <User />, onSelect: go(`${base}/account`) },
+    { kind: 'item', id: 'workspace-settings', label: 'الإعدادات', icon: <Settings />, onSelect: go(`${base}/workspace-settings`) },
     { kind: 'item', id: 'billing', label: 'الفوترة', icon: <CreditCard />, onSelect: go(`${base}/billing`) },
     { kind: 'item', id: 'help', label: 'الدعم', icon: <LifeBuoy />, onSelect: go(`${base}/help`) },
     { kind: 'sep', id: 's2' },

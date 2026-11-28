@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, Copy, Pencil, Plus, Search, Settings, Trash2, UserPlus, Users, Bot, Sparkles } from 'lucide-react'
+import { ChevronLeft, Copy, Pencil, Plus, Search, Trash2, UserPlus, Users, Bot, Sparkles } from 'lucide-react'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { supabase } from '@/lib/supabase'
 import { updateCompany } from '@/lib/dashboardQueries'
@@ -140,7 +140,6 @@ export function DashboardV2Workspaces() {
                     <button type="button" className="wl-act" onClick={() => navigate(`${base}/team`)}><Users size={14} /> الأعضاء</button>
                     <button type="button" className="wl-act" onClick={() => navigate(`${base}/team?invite=1`)}><UserPlus size={14} /> دعوة</button>
                     {(isOwner || isDemo) && <button type="button" className="wl-act" onClick={() => setRename({ open: true, name: w.name, busy: false })}><Pencil size={14} /> تعديل</button>}
-                    <button type="button" className="wl-act" onClick={() => navigate(`${base}/workspace-settings`)}><Settings size={14} /> الإعدادات</button>
                     {(isOwner || isDemo) && <button type="button" className="wl-act danger" onClick={() => setDel(true)}><Trash2 size={14} /> حذف</button>}
                   </div>
                 </article>
