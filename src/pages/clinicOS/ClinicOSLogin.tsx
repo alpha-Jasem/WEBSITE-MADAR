@@ -1,29 +1,11 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import './madar-login.css'
+import { AuthScene } from './AuthScene'
 
 const LINES = ['وكيلك يردّ على كل مكالمة.', 'ويحجز المواعيد وأنت نايم.', 'ويكتب لك ملخص كل محادثة.']
-
-/** Types the headline lines one after another, erasing between them; shows the first line still when motion is reduced. */
-function useTyped(reduce: boolean | null) {
-  const [text, setText] = useState(reduce ? LINES[0] : '')
-  useEffect(() => {
-    if (reduce) { setText(LINES[0]); return }
-    let li = 0, ci = 0, del = false, timer = 0
-    const step = () => {
-      const line = LINES[li]
-      if (!del) { ci++; setText(line.slice(0, ci)); if (ci === line.length) { del = true; timer = window.setTimeout(step, 1800); return } }
-      else { ci--; setText(line.slice(0, ci)); if (ci === 0) { del = false; li = (li + 1) % LINES.length } }
-      timer = window.setTimeout(step, del ? 28 : 62)
-    }
-    step()
-    return () => window.clearTimeout(timer)
-  }, [reduce])
-  return text
-}
 
 export const ClinicOSLogin = () => {
   const prefersReducedMotion = useReducedMotion()
@@ -38,7 +20,6 @@ export const ClinicOSLogin = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const typed = useTyped(prefersReducedMotion)
 
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault()
@@ -77,19 +58,7 @@ export const ClinicOSLogin = () => {
   }
 
   return (
-    <main className="ml" dir="rtl">
-      <i className="ml-blob ml-b1" aria-hidden="true" /><i className="ml-blob ml-b2" aria-hidden="true" /><i className="ml-blob ml-b3" aria-hidden="true" /><i className="ml-grain" aria-hidden="true" />
-      <div className="ml-split">
-        <section className="ml-pitch">
-          <button type="button" className="ml-home" onClick={() => navigate('/')}><img src="/logo-orbit.png" alt="" /><span dir="ltr">Madar software</span></button>
-          <h1 aria-label={LINES[0]}><span aria-hidden="true">{typed}</span><span className="ml-caret" aria-hidden="true" /></h1>
-          <div className="ml-live" aria-hidden="true">
-            <span className="ml-dot" />
-            <span className="ml-bars">{[-0.2, -0.5, -0.1, -0.7, -0.35, -0.9, -0.15].map((d) => <i key={d} style={{ animationDelay: `${d}s` }} />)}</span>
-            <span>سارة تردّ على مكالمة الآن</span>
-          </div>
-        </section>
-
+    <AuthScene lines={LINES} badge="سارة تردّ على مكالمة الآن">
         <motion.section
           className="ml-card"
           aria-label="تسجيل الدخول"
@@ -119,7 +88,6 @@ export const ClinicOSLogin = () => {
             <button type="button" className="ml-dev" onClick={() => navigate('/admin/login')}>دخول المطور</button>
           </div>
         </motion.section>
-      </div>
-    </main>
+    </AuthScene>
   )
 }
