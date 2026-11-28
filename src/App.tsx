@@ -73,7 +73,6 @@ const DashboardV2Developers       = lazy(() => import('./dashboard/pages/Develop
 const DashboardV2Settings      = lazy(() => import('./dashboard/pages/Settings').then(m => ({ default: m.DashboardV2Settings })))
 const DashboardV2Services      = lazy(() => import('./dashboard/pages/Services').then(m => ({ default: m.DashboardV2Services })))
 const DashboardV2AuditLog      = lazy(() => import('./dashboard/pages/AuditLog').then(m => ({ default: m.DashboardV2AuditLog })))
-const DashboardV2MadarAgentUsage = lazy(() => import('./dashboard/pages/MadarAgentUsage').then(m => ({ default: m.DashboardV2MadarAgentUsage })))
 const DashboardV2Tickets       = lazy(() => import('./dashboard/pages/Tickets').then(m => ({ default: m.DashboardV2Tickets })))
 const DashboardV2CallsAnalytics    = lazy(() => import('./dashboard/pages/CallsAnalytics').then(m => ({ default: m.DashboardV2CallsAnalytics })))
 const DashboardV2WhatsAppAnalytics = lazy(() => import('./dashboard/pages/WhatsAppAnalytics').then(m => ({ default: m.DashboardV2WhatsAppAnalytics })))
@@ -131,7 +130,7 @@ const dashboardChildRoutes = (
     <Route path="reviews" element={<ModuleRoute module="reviews"><DashboardV2Reviews /></ModuleRoute>} />
     <Route path="revenue" element={<ModuleRoute module="revenue"><DashboardV2Revenue /></ModuleRoute>} />
     <Route path="reports" element={<ModuleRoute module="reports"><DashboardV2Reports /></ModuleRoute>} />
-    <Route path="plan-usage" element={<DashboardV2MadarAgentUsage />} />
+    <Route path="plan-usage" element={<Navigate to="../billing" replace />} />
     <Route path="followups" element={<ModuleRoute module="voice"><PermissionRoute permission="agent.settings"><DashboardV2Followups /></PermissionRoute></ModuleRoute>} />
     <Route path="reminders" element={<ModuleRoute module="reminders"><DashboardV2Reminders /></ModuleRoute>} />
     <Route path="integrations" element={<PermissionRoute permission="integrations.manage"><DashboardV2Integrations /></PermissionRoute>} />
