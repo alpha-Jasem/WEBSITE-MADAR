@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const DEFAULT_URL = 'https://aacnqiuwrpzgxhzdavaq.supabase.co/functions/v1'
+const DEFAULT_URL = 'https://madar.software/api'
 const CONFIG_DIR = join(homedir(), '.madar')
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json')
 

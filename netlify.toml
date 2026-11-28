@@ -6,6 +6,13 @@
   NODE_VERSION = "20"
 
 # The official landing page is the static film site in public/signal.
+# Public API and MCP on our own domain; the requests are forwarded unchanged.
+[[redirects]]
+  from = "/api/*"
+  to = "https://aacnqiuwrpzgxhzdavaq.supabase.co/functions/v1/:splat"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/"
   to = "/signal/index.html"

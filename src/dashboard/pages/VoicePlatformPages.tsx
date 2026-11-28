@@ -273,7 +273,7 @@ interface ApiOp { name: string; scope: 'read' | 'write'; description: string; ar
 /** API reference: every operation of the Madar public API, read live from the API itself. */
 export function DashboardV2ApiReference() {
   const pushToast = useToast()
-  const base = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/madar-api`
+  const base = 'https://madar.software/api/madar-api'
   const [ops, setOps] = useState<ApiOp[] | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {

@@ -40,7 +40,8 @@ const CSS = `
 .dv-code { direction: ltr; text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.7; overflow-x: auto; white-space: pre; color: var(--text-primary); }
 .dv-hint { font-size: 12px; color: var(--text-tertiary); line-height: 1.7; }
 `
-const API_BASE = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`
+// Shown to customers: the public address on our own domain (Netlify forwards /api/* to the API functions).
+const API_BASE = 'https://madar.software/api'
 const DATE = (iso: string) => new Date(iso).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', dateStyle: 'medium' })
 const CLOSED = { open: false, name: '', write: false, created: null as string | null }
 

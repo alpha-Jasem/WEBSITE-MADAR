@@ -36,7 +36,8 @@ const CSS = `
 
 type Draft = Omit<ConnectRule, 'id' | 'run_count' | 'last_run_at'> & { id?: string }
 const BLANK: Draft = { name: '', trigger_event: 'conversation.new', conditions: {}, action_type: 'webhook', action_config: { preset: 'slack' }, enabled: true }
-const API_BASE = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`
+// Shown to customers: the public address on our own domain (Netlify forwards /api/* to the API functions).
+const API_BASE = 'https://madar.software/api'
 
 function Code({ text }: { text: string }) {
   const pushToast = useToast()
