@@ -4,7 +4,7 @@ import {
   User, CreditCard, LifeBuoy, LogOut,
 } from 'lucide-react'
 import { useWorkspace } from '@/context/WorkspaceContext'
-import { CLINIC_PLANS, getOverallUsage, getUsageMetrics } from '@/lib/clinicOSProduct'
+import { getOverallUsage, getUsageMetrics } from '@/lib/clinicOSProduct'
 import { ShellMenu, type MenuEntry } from './ShellMenu'
 import { UsageRingAvatar } from './UsageRingAvatar'
 import { OrbAvatar } from './OrbAvatar'
@@ -34,7 +34,7 @@ export function useAccountUsage() {
   const calls = metrics.find((m) => m.key === 'smart_calls')
   const total = calls && calls.limit > 0 ? calls.limit : null
   const remaining = total != null && calls ? Math.max(0, total - calls.used) : null
-  return { pct, total, remaining, planName: CLINIC_PLANS[packageType]?.name || '' }
+  return { pct, total, remaining, planName: 'ستارتر' }
 }
 
 export const ACCOUNT_MENU_CSS = `

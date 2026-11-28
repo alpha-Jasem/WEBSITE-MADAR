@@ -4,7 +4,6 @@ import { ChevronLeft, Copy, Pencil, Plus, Search, Settings, Trash2, UserPlus, Us
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { supabase } from '@/lib/supabase'
 import { updateCompany } from '@/lib/dashboardQueries'
-import { CLINIC_PLANS } from '@/lib/clinicOSProduct'
 import { Button, Dialog, Input } from '@/dashboard/components/primitives'
 import { useToast } from '@/dashboard/components/uiExtras'
 import { NightPage } from './shared/night'
@@ -46,7 +45,7 @@ const nf = new Intl.NumberFormat('en-US')
 const shortDate = (iso: string | null) => (iso ? iso.slice(0, 10).replace(/-/g, '/') : '—')
 
 export function DashboardV2Workspaces() {
-  const { companyId, companyName, companyEmail, isDemo, isOwner, packageType, refreshAccount } = useWorkspace()
+  const { companyId, companyName, companyEmail, isDemo, isOwner, refreshAccount } = useWorkspace()
   const navigate = useNavigate()
   const pushToast = useToast()
   const base = isDemo ? '/demo-review' : '/dashboard'
@@ -76,7 +75,8 @@ export function DashboardV2Workspaces() {
   // The demo has no rows to count, so it shows sample values.
   const agentCount = isDemo ? 3 : agents
   const updatedAt = isDemo ? '2026-11-20' : updated
-  const plan = CLINIC_PLANS[packageType]?.name || ''
+  // Every company is on the Starter plan until plans are stored per company; the old package names are no longer shown.
+  const plan = 'ستارتر'
 
   async function copyId(id: string) {
     try { await navigator.clipboard.writeText(id); pushToast({ kind: 'success', title: 'نُسخ معرّف مساحة العمل' }) }
