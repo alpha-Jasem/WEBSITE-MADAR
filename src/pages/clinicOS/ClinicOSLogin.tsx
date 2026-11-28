@@ -1,9 +1,29 @@
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import './clinic-os-login.css'
+import './madar-login.css'
+
+const LINES = ['وكيلك يردّ على كل مكالمة.', 'ويحجز المواعيد وأنت نايم.', 'ويكتب لك ملخص كل محادثة.']
+
+/** Types the headline lines one after another, erasing between them; shows the first line still when motion is reduced. */
+function useTyped(reduce: boolean | null) {
+  const [text, setText] = useState(reduce ? LINES[0] : '')
+  useEffect(() => {
+    if (reduce) { setText(LINES[0]); return }
+    let li = 0, ci = 0, del = false, timer = 0
+    const step = () => {
+      const line = LINES[li]
+      if (!del) { ci++; setText(line.slice(0, ci)); if (ci === line.length) { del = true; timer = window.setTimeout(step, 1800); return } }
+      else { ci--; setText(line.slice(0, ci)); if (ci === 0) { del = false; li = (li + 1) % LINES.length } }
+      timer = window.setTimeout(step, del ? 28 : 62)
+    }
+    step()
+    return () => window.clearTimeout(timer)
+  }, [reduce])
+  return text
+}
 
 export const ClinicOSLogin = () => {
   const prefersReducedMotion = useReducedMotion()
@@ -18,6 +38,7 @@ export const ClinicOSLogin = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const typed = useTyped(prefersReducedMotion)
 
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault()
@@ -56,48 +77,49 @@ export const ClinicOSLogin = () => {
   }
 
   return (
-    <main className="clinic-login" dir="rtl">
-      <section className="clinic-login-brand">
-        <img className="clinic-login-hero" src="/clinic-os/login-hero.png" alt="" aria-hidden="true" />
-        <button className="clinic-login-logo" onClick={() => navigate('/')}>
-          <img src="/logo-main.png" alt="Madar.software" />
-          <span><strong>Madar.software</strong></span>
-        </button>
-        <div className="clinic-login-message">
-          <h1>مرحباً بعودتك<br />إلى Madar.software</h1>
-          <p>من الرائع رؤيتك. سجّل دخولك للوصول إلى حسابك.</p>
-        </div>
-      </section>
+    <main className="ml" dir="rtl">
+      <i className="ml-blob ml-b1" aria-hidden="true" /><i className="ml-blob ml-b2" aria-hidden="true" /><i className="ml-blob ml-b3" aria-hidden="true" /><i className="ml-grain" aria-hidden="true" />
+      <div className="ml-split">
+        <section className="ml-pitch">
+          <button type="button" className="ml-home" onClick={() => navigate('/')}><img src="/logo-orbit.png" alt="" /><span dir="ltr">Madar software</span></button>
+          <h1 aria-label={LINES[0]}><span aria-hidden="true">{typed}</span><span className="ml-caret" aria-hidden="true" /></h1>
+          <div className="ml-live" aria-hidden="true">
+            <span className="ml-dot" />
+            <span className="ml-bars">{[-0.2, -0.5, -0.1, -0.7, -0.35, -0.9, -0.15].map((d) => <i key={d} style={{ animationDelay: `${d}s` }} />)}</span>
+            <span>سارة تردّ على مكالمة الآن</span>
+          </div>
+        </section>
 
-      <section className="clinic-login-panel">
-        <motion.div
-          className="clinic-login-card"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
+        <motion.section
+          className="ml-card"
+          aria-label="تسجيل الدخول"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         >
-          <span className="clinic-login-label">تسجيل الدخول</span>
-          <h2>مرحباً بعودتك</h2>
-          <p>أدخل بيانات حسابك للوصول إلى لوحة التشغيل.</p>
+          <h2>أهلًا بعودتك</h2>
+          <p className="ml-sub">سجّل دخولك لمتابعة وكلائك ومحادثاتك.</p>
 
-          <form onSubmit={handleLogin}>
-            <label>
+          <form className="ml-form" onSubmit={handleLogin}>
+            <label className="ml-f">
               <span>البريد الإلكتروني</span>
-              <div className="clinic-login-input"><Mail /><input type="email" value={email} onChange={event => { setEmail(event.target.value); setError('') }} placeholder="name@company.com" autoComplete="email" autoFocus /></div>
+              <div className="ml-in"><Mail /><input type="email" value={email} onChange={event => { setEmail(event.target.value); setError('') }} placeholder="name@company.com" autoComplete="email" autoFocus /></div>
             </label>
-            <label>
+            <label className="ml-f">
               <span>كلمة المرور</span>
-              <div className="clinic-login-input"><LockKeyhole /><input type={showPassword ? 'text' : 'password'} value={password} onChange={event => { setPassword(event.target.value); setError('') }} placeholder="أدخل كلمة المرور" autoComplete="current-password" /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>{showPassword ? <EyeOff /> : <Eye />}</button></div>
+              <div className="ml-in"><LockKeyhole /><input type={showPassword ? 'text' : 'password'} value={password} onChange={event => { setPassword(event.target.value); setError('') }} placeholder="أدخل كلمة المرور" autoComplete="current-password" /><button type="button" className="ml-eye" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>{showPassword ? <EyeOff /> : <Eye />}</button></div>
             </label>
-
-            <div className="clinic-login-help"><button type="button" onClick={() => navigate('/forgot-password')}>هل نسيت كلمة المرور؟</button></div>
-            {error && <div className="clinic-login-error" role="alert">{error}</div>}
-            <button className="clinic-login-submit" type="submit" disabled={loading}>{loading ? 'جاري الدخول...' : <>دخول لوحة التحكم <ArrowLeft /></>}</button>
+            <button type="button" className="ml-link" onClick={() => navigate('/forgot-password')}>نسيت كلمة المرور؟</button>
+            {error && <div className="ml-err" role="alert">{error}</div>}
+            <button className="ml-go" type="submit" disabled={loading}>{loading ? 'جاري الدخول...' : <>تسجيل الدخول <ArrowLeft /></>}</button>
           </form>
 
-          <div className="clinic-login-signup">ليس لديك حساب؟ <button onClick={() => navigate('/signup')}>أنشئ حساب</button><div style={{ marginTop: 12 }}><button type="button" onClick={() => navigate('/admin/login')}>دخول المطور</button></div></div>
-        </motion.div>
-      </section>
+          <div className="ml-foot">
+            <span>ما عندك حساب؟ <button type="button" onClick={() => navigate('/signup')}>أنشئ حساب</button></span>
+            <button type="button" className="ml-dev" onClick={() => navigate('/admin/login')}>دخول المطور</button>
+          </div>
+        </motion.section>
+      </div>
     </main>
   )
 }
