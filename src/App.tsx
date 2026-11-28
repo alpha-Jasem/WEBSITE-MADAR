@@ -68,7 +68,6 @@ const DashboardV2Reminders     = lazy(() => import('./dashboard/pages/Reminders'
 const DashboardV2Integrations  = lazy(() => import('./dashboard/pages/Integrations').then(m => ({ default: m.DashboardV2Integrations })))
 const DashboardV2Team             = lazy(() => import('./dashboard/pages/Team').then(m => ({ default: m.DashboardV2Team })))
 const DashboardV2SiteWidget       = lazy(() => import('./dashboard/pages/SiteWidget').then(m => ({ default: m.DashboardV2SiteWidget })))
-const DashboardV2Connect          = lazy(() => import('./dashboard/pages/Connect').then(m => ({ default: m.DashboardV2Connect })))
 const DashboardV2Plugins          = lazy(() => import('./dashboard/pages/Plugins').then(m => ({ default: m.DashboardV2Plugins })))
 const DashboardV2Developers       = lazy(() => import('./dashboard/pages/Developers').then(m => ({ default: m.DashboardV2Developers })))
 const DashboardV2Settings      = lazy(() => import('./dashboard/pages/Settings').then(m => ({ default: m.DashboardV2Settings })))
@@ -138,7 +137,6 @@ const dashboardChildRoutes = (
     <Route path="reminders" element={<ModuleRoute module="reminders"><DashboardV2Reminders /></ModuleRoute>} />
     <Route path="integrations" element={<PermissionRoute permission="integrations.manage"><DashboardV2Integrations /></PermissionRoute>} />
     <Route path="site-widget" element={<PermissionRoute permission="integrations.manage"><DashboardV2SiteWidget /></PermissionRoute>} />
-    <Route path="connect" element={<PermissionRoute permission="integrations.manage"><DashboardV2Connect /></PermissionRoute>} />
     <Route path="plugins" element={<PermissionRoute permission="integrations.manage"><DashboardV2Plugins /></PermissionRoute>} />
     <Route path="plugins/widgets" element={<ModuleRoute module="voice"><PermissionRoute permission="integrations.manage"><DashboardV2CallWidgets /></PermissionRoute></ModuleRoute>} />
     <Route path="plugins/widgets/:id" element={<ModuleRoute module="voice"><PermissionRoute permission="integrations.manage"><DashboardV2CallWidgetWizard /></PermissionRoute></ModuleRoute>} />

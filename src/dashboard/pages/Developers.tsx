@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { BookOpen, Check, Copy, ExternalLink, KeyRound, Plus, ShieldAlert, Trash2, Workflow } from 'lucide-react'
+import { BookOpen, Check, Copy, ExternalLink, KeyRound, Plus, ShieldAlert, Trash2 } from 'lucide-react'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { useApiKeys, createApiKey, revokeApiKey } from '@/lib/queries/connect'
 import { Card, Button, Input, Select, Badge, Dialog } from '@/dashboard/components/primitives'
@@ -48,8 +47,6 @@ const CLOSED = { open: false, name: '', write: false, created: null as string | 
 /** المطورون: the API reference, the company's API keys, and the command line and MCP setup. */
 export function DashboardV2Developers() {
   const { companyId, isDemo, isOwner } = useWorkspace()
-  const navigate = useNavigate()
-  const base = isDemo ? '/demo-review' : '/dashboard'
   const pushToast = useToast()
   const keys = useApiKeys(companyId, isDemo)
   const [newKey, setNewKey] = useState(CLOSED)
@@ -135,11 +132,6 @@ export function DashboardV2Developers() {
           </div>
         </details>
       </Card>
-
-      <div className="dv-banner">
-        <div><b>الأتمتة والويب هوك</b><small>قواعد تشتغل لحالها: لما توصل محادثة أو تنفتح تذكرة، أرسل لـ Slack أو Zapier أو n8n أو أي رابط.</small></div>
-        <button type="button" className="nb-btn sec" onClick={() => navigate(`${base}/connect`)}><Workflow size={14} /> فتح الأتمتة</button>
-      </div>
 
       <Dialog
         open={newKey.open} title={newKey.created ? 'انسخ مفتاحك الحين' : 'مفتاح API جديد'} onClose={() => setNewKey(CLOSED)}

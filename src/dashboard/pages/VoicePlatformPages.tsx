@@ -289,7 +289,7 @@ export function DashboardV2ApiReference() {
 
   return (
     <NightPage>
-      <PageHead title="مرجع API" sub="كل العمليات المتاحة في واجهة مدار البرمجية. أنشئ مفتاحك من «المطورون والأتمتة» ثم أرسله في ترويسة Authorization" />
+      <PageHead title="مرجع API" sub="كل العمليات المتاحة في واجهة مدار البرمجية. أنشئ مفتاحك من «المطورون» ثم أرسله في ترويسة Authorization" />
       <Card style={{ padding: 16, display: 'grid', gap: 6, fontSize: 13 }}>
         <div>العنوان الأساسي: <code dir="ltr">{base}/v1/&lt;operation&gt;</code></div>
         <div>المفاتيح بصلاحية <b>قراءة</b> تستدعي عمليات القراءة فقط، وبصلاحية <b>كتابة</b> تستدعي الكل. المعاملات في رابط الطلب (GET) أو جسمه بصيغة JSON (POST).</div>

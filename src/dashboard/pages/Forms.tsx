@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Code2, Pencil, Plus, Trash2, Zap } from 'lucide-react'
+import { Code2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { Card, Button, Input, Dialog } from '@/dashboard/components/primitives'
 import { useToast, ContactActions } from '@/dashboard/components/uiExtras'
@@ -46,7 +45,6 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleString('ar-SA-u-ca-gregor
 export function DashboardV2Forms() {
   const { companyId, isDemo } = useWorkspace()
   const pushToast = useToast()
-  const base = isDemo ? '/demo-review' : '/dashboard'
   const { forms, subs, available, loading } = useLeadForms(companyId, isDemo)
   const [draft, setDraft] = useState<FormInput | null>(null)
   const [codeFor, setCodeFor] = useState<LeadForm | null>(null)
@@ -106,7 +104,7 @@ export function DashboardV2Forms() {
       </div>
 
       <Card>
-        <CardTitle aside={<Link to={`${base}/connect`} className="lf-hint" style={{ color: 'var(--sky)' }}><Zap size={13} style={{ verticalAlign: -2 }} /> اربطه برد واتساب تلقائي</Link>}>نماذجك</CardTitle>
+        <CardTitle>نماذجك</CardTitle>
         {loading ? <EmptyLine>جارِ التحميل...</EmptyLine> : forms.length === 0 ? (
           <EmptyLine>ما سوّيت نموذج بعد. اضغط «نموذج جديد» وحط الكود في موقعك.</EmptyLine>
         ) : (
