@@ -10,7 +10,6 @@ import {
 } from 'lucide-react'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { useSupportTickets } from '@/lib/dashboardQueries'
-import { getUsageMetrics, usagePercentage } from '@/lib/clinicOSProduct'
 import { type ThemePref } from './AccountMenu'
 import { SupportChat } from './SupportChat'
 import { ProductTour } from './ProductTour'
@@ -191,7 +190,7 @@ export function DashboardV2Layout() {
   useSystemChrome('#0F0F0F')
   const navigate = useNavigate()
   const location = useLocation()
-  const { companyId, isDemo, accountError, refreshAccount, businessType, hasModule, canOpen, can, packageType, usageMetrics, companyName, isOwner, accountLoading, companySettings } = useWorkspace()
+  const { companyId, isDemo, accountError, refreshAccount, businessType, hasModule, canOpen, can, companyName, isOwner, accountLoading, companySettings } = useWorkspace()
   const showBookings = hasModule('bookings')
   // Theme preference: light / dark / follow the system ("تلقائي"), set from the account menu.
   const [themePref, setThemePref] = useState<ThemePref>(() => {
@@ -343,10 +342,6 @@ export function DashboardV2Layout() {
   const moreActive = moreGroups.some((g) => g.items.some((it) => isActive(it.path)))
   const moreBadge = moreGroups.reduce((n, g) => n + g.items.reduce((m, it) => m + (it.badge || 0), 0), 0)
 
-  // Usage meter: the plan metric closest to its monthly limit.
-  const metrics = (isDemo ? getUsageMetrics(packageType) : usageMetrics).filter((m) => m.limit > 0)
-  const topMetric = metrics.reduce<typeof metrics[number] | null>((best, m) => (!best || usagePercentage(m) > usagePercentage(best) ? m : best), null)
-  const topPct = topMetric ? usagePercentage(topMetric) : 0
 
   // Top-bar title: the current page.
   const activeItem = allItems.find((it) => isActive(it.path))
@@ -415,17 +410,6 @@ export function DashboardV2Layout() {
         {NAV_GROUPS.some((g) => g.pin) && (
           <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
             {NAV_GROUPS.filter((g) => g.pin).flatMap((g) => g.items).map(navButton)}
-          </div>
-        )}
-
-        {topMetric && !collapsed && (
-          <div className="dv2-side-foot" style={{ marginTop: NAV_GROUPS.some((g) => g.pin) ? undefined : 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span>{topMetric.label}</span>
-              <b dir="ltr">{topMetric.used.toLocaleString('en')} / {topMetric.limit.toLocaleString('en')}</b>
-            </div>
-            <div className={`dv2-meter${topPct >= 80 ? ' is-hot' : ''}`}><i style={{ width: `${topPct}%` }} /></div>
-            <button type="button" className="dv2-link" onClick={() => navigate(`${base}/plan-usage`)}>تفاصيل الباقة</button>
           </div>
         )}
       </aside>
