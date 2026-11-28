@@ -104,7 +104,7 @@ export function AccountMenu({ base }: { base: string }) {
       ),
     },
     { kind: 'item', id: 'account', label: 'الحساب', icon: <User />, onSelect: go(`${base}/account`) },
-    { kind: 'item', id: 'workspace-settings', label: 'الإعدادات', icon: <Settings />, onSelect: go(`${base}/workspace-settings`) },
+    { kind: 'item', id: 'settings', label: 'الإعدادات', icon: <Settings />, onSelect: go(`${base}/settings`) },
     { kind: 'item', id: 'billing', label: 'الفوترة', icon: <CreditCard />, onSelect: go(`${base}/billing`) },
     { kind: 'item', id: 'help', label: 'الدعم', icon: <LifeBuoy />, onSelect: go(`${base}/help`) },
     { kind: 'sep', id: 's2' },
