@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Mail, Phone, User, Building2, Eye, EyeOff, Lock, ArrowLeft, Loader2, KeyRound } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { AuthScene } from './AuthScene'
+import { GoogleButton } from './GoogleButton'
 
 const LINES = ['ابدأ وكيلك في دقائق.', 'يردّ على عملائك من أول يوم.', 'وأنت تتابع كل شيء من لوحة واحدة.']
 
@@ -17,7 +18,7 @@ const ERRORS: Record<string, string> = {
 export const ClinicOSSignup = () => {
   const navigate = useNavigate()
   const reduce = useReducedMotion()
-  const [step, setStep] = useState<'form' | 'otp'>('form')
+  const [step, setStep] = useState<'form' | 'otp' | 'complete'>('form')
   const [companyName, setCompanyName] = useState('')
   const [ownerName, setOwnerName] = useState('')
   const [phone, setPhone] = useState('')
@@ -34,6 +35,27 @@ export const ClinicOSSignup = () => {
     const t = window.setTimeout(() => setCooldown(c => c - 1), 1000)
     return () => window.clearTimeout(t)
   }, [cooldown])
+
+  // Coming back from Google: an account that already has a company goes to the dashboard, a new one asks for the company details.
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session || !live) return
+      const uid = session.user.id
+      const [own, staff] = await Promise.all([
+        supabase.from('companies').select('id').eq('auth_user_id', uid).maybeSingle(),
+        supabase.from('company_users').select('company_id').eq('auth_user_id', uid).maybeSingle(),
+      ])
+      if (!live) return
+      if (own.data || staff.data) { navigate('/dashboard', { replace: true }); return }
+      const meta = session.user.user_metadata as { full_name?: string; name?: string } | undefined
+      setEmail(session.user.email || '')
+      setOwnerName(meta?.full_name || meta?.name || '')
+      setStep('complete')
+    })()
+    return () => { live = false }
+  }, [navigate])
 
   const cleanEmail = email.trim().toLowerCase()
 
@@ -72,6 +94,34 @@ export const ClinicOSSignup = () => {
     }
   }
 
+  const createCompany = async (accessToken: string) => {
+    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/trial-signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
+      body: JSON.stringify({ action: 'create_company', company_name: companyName.trim(), owner_name: ownerName.trim(), phone: phone.trim(), email: cleanEmail }),
+    })
+    const result = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(result.error || 'company_create_failed')
+  }
+
+  /** Google accounts have no password step: the company details are the last thing needed. */
+  const handleComplete = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!companyName.trim() || !ownerName.trim() || !phone.trim()) { setError('يرجى تعبئة جميع الحقول'); return }
+    setLoading(true)
+    setError('')
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error('otp_invalid')
+      await createCompany(session.access_token)
+      navigate('/dashboard?welcome=1', { replace: true })
+    } catch (err) {
+      setError(explain(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault()
     const token = otp.replace(/\D/g, '')
@@ -86,23 +136,7 @@ export const ClinicOSSignup = () => {
       }
       if (!session) throw new Error('otp_invalid')
 
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/trial-signup`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-        },
-        body: JSON.stringify({
-          action: 'create_company',
-          company_name: companyName.trim(),
-          owner_name: ownerName.trim(),
-          phone: phone.trim(),
-          email: cleanEmail,
-        }),
-      })
-      const result = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(result.error || 'company_create_failed')
+      await createCompany(session.access_token)
 
       const { error: pwErr } = await supabase.auth.updateUser({ password })
       if (pwErr) console.warn('Password update failed (non-fatal):', pwErr.message)
@@ -140,6 +174,7 @@ export const ClinicOSSignup = () => {
           <>
             <h2>أنشئ حسابك</h2>
             <p className="ml-sub">سنرسل رمز تحقق إلى بريدك الإلكتروني.</p>
+            <GoogleButton label="التسجيل باستخدام Google" onError={setError} />
             <form className="ml-form" onSubmit={handleSubmit}>
               {field('اسم المنشأة', <Building2 />, <input value={companyName} onChange={e => { setCompanyName(e.target.value); setError('') }} placeholder="اسم شركتك" style={{ direction: 'rtl', textAlign: 'right' }} />)}
               {field('اسمك', <User />, <input value={ownerName} onChange={e => { setOwnerName(e.target.value); setError('') }} placeholder="الاسم الكريم" style={{ direction: 'rtl', textAlign: 'right' }} />)}
@@ -155,6 +190,20 @@ export const ClinicOSSignup = () => {
               </button>
             </form>
             <div className="ml-foot"><span>لديك حساب؟ <button type="button" onClick={() => navigate('/login')}>سجّل الدخول</button></span></div>
+          </>
+        ) : step === 'complete' ? (
+          <>
+            <h2>أكمل بيانات منشأتك</h2>
+            <p className="ml-sub">سجّلت الدخول بحساب <strong dir="ltr">{cleanEmail}</strong>. نحتاج بيانات منشأتك فقط لنجهّز لوحتك.</p>
+            <form className="ml-form" onSubmit={handleComplete}>
+              {field('اسم المنشأة', <Building2 />, <input value={companyName} onChange={e => { setCompanyName(e.target.value); setError('') }} placeholder="اسم شركتك" autoFocus style={{ direction: 'rtl', textAlign: 'right' }} />)}
+              {field('اسمك', <User />, <input value={ownerName} onChange={e => { setOwnerName(e.target.value); setError('') }} placeholder="الاسم الكريم" style={{ direction: 'rtl', textAlign: 'right' }} />)}
+              {field('رقم الجوال', <Phone />, <input type="tel" value={phone} onChange={e => { setPhone(e.target.value); setError('') }} placeholder="05xxxxxxxx" style={{ direction: 'ltr', textAlign: 'right' }} />)}
+              {error && <div className="ml-err" role="alert">{error}</div>}
+              <button className="ml-go" type="submit" disabled={loading}>
+                {loading ? <><Loader2 className="animate-spin" /> جاري الإنشاء...</> : <>إنشاء الحساب <ArrowLeft /></>}
+              </button>
+            </form>
           </>
         ) : (
           <>

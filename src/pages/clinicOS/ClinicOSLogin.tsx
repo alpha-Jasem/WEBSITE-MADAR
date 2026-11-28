@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { AuthScene } from './AuthScene'
+import { GoogleButton } from './GoogleButton'
 
 const LINES = ['وكيلك يردّ على كل مكالمة.', 'ويحجز المواعيد وأنت نايم.', 'ويكتب لك ملخص كل محادثة.']
 
@@ -69,6 +70,7 @@ export const ClinicOSLogin = () => {
           <h2>أهلًا بعودتك</h2>
           <p className="ml-sub">سجّل دخولك لمتابعة وكلائك ومحادثاتك.</p>
 
+          <GoogleButton label="المتابعة باستخدام Google" onError={setError} />
           <form className="ml-form" onSubmit={handleLogin}>
             <label className="ml-f">
               <span>البريد الإلكتروني</span>
