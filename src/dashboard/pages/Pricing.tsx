@@ -10,8 +10,8 @@ import { WG_CSS } from './widgets/widgetUi'
 interface Plan { key: string; name: string; sub: string; monthly: number; credits: number; popular?: boolean; extra: string; support: string }
 
 const PLANS: Plan[] = [
-  { key: 'starter', name: 'ستارتر', sub: 'للفرق الجاهزة للاستخدام الإنتاجي.', monthly: 450, credits: 300000, popular: true, extra: 'كل مزايا الأساسي', support: 'دعم قياسي، حتى 3 أيام عمل' },
-  { key: 'pro', name: 'برو', sub: 'لسير العمل المتقدم والاستخدام الأعلى.', monthly: 800, credits: 550000, extra: 'كل مزايا ستارتر', support: 'دعم ذو أولوية، حتى يومَي عمل' },
+  { key: 'starter', name: 'ستارتر', sub: 'للفرق الجاهزة للاستخدام الإنتاجي.', monthly: 450, credits: 300000, extra: 'كل مزايا الأساسي', support: 'دعم قياسي، حتى 3 أيام عمل' },
+  { key: 'pro', name: 'برو', sub: 'لسير العمل المتقدم والاستخدام الأعلى.', monthly: 800, credits: 550000, popular: true, extra: 'كل مزايا ستارتر', support: 'دعم ذو أولوية، حتى يومَي عمل' },
   { key: 'scale', name: 'سكيل', sub: 'للفرق ذات الحجم الكبير وعمليات التوسع.', monthly: 1700, credits: 1250000, extra: 'كل مزايا برو', support: 'دعم ذو أولوية، حتى يوم عمل واحد' },
 ]
 const FEATURES = ['وكلاء صوتيون بالذكاء الاصطناعي بلا حدود', 'عدد غير محدود من أعضاء الفريق', 'تكامل مع واتساب', 'نظام تذاكر مدمج', 'إدارة جهات الاتصال', 'تحليلات مكالمات ديناميكية', 'الوصول إلى الواجهة البرمجية (API)']
