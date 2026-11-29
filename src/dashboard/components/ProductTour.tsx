@@ -1,20 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { updateCompany } from '@/lib/dashboardQueries'
 
-// الجولة التعريفية بعد أول وكيل: تبرز عنصرًا واحدًا في كل خطوة، ولا تنتقل إلا إذا ضغط المستخدم العنصر المبرز نفسه
-// (لا زر «التالي» ولا «تخطي»). تظهر مرة واحدة بعد الأونبوردنغ (clinic_settings.tour = 'pending')، أو في العرض التجريبي عند فتح ?tour=1.
+// الجولة التعريفية بعد أول وكيل: تبرز عنصرًا واحدًا في كل خطوة. تنتقل بزر «التالي» أو بالضغط على العنصر المبرز نفسه، ويمكن إنهاؤها بزر «تخطي». تظهر مرة واحدة بعد الأونبوردنغ (clinic_settings.tour = 'pending')، أو في العرض التجريبي عند فتح ?tour=1.
 
 interface TourStep { find: () => HTMLElement | null; title: string; text: string; closeMenu?: boolean }
 
 const byText = (selector: string, text: string) => () => [...document.querySelectorAll<HTMLElement>(selector)].find((el) => el.textContent?.trim().startsWith(text)) ?? null
 const STEPS: TourStep[] = [
-  { find: byText('.dv2-side button, .dv2-side a', 'الوكلاء'), title: 'الوكلاء', text: 'من هنا تنشئ وكلاءك الصوتيين وتعدّل شخصيتهم وصوتهم وتجرّبهم بمكالمة. اضغط «الوكلاء».' },
-  { find: byText('.dv2-side button, .dv2-side a', 'قاعدة المعرفة'), title: 'قاعدة المعرفة', text: 'ارفع ملفاتك وجداولك ليجاوب الوكيل بمعلومات نشاطك. اضغط «قاعدة المعرفة».' },
-  { find: () => document.querySelector<HTMLElement>('.dv2-top-end > button[aria-label^="الوضع"]'), title: 'المظهر', text: 'بدّل بين الوضع الفاتح والداكن. اضغط الزر.' },
-  { find: () => document.querySelector<HTMLElement>('.am-btn'), title: 'الخطة والاستخدام', text: 'من قائمة حسابك ترى الخطة والاستهلاك والفوترة والدعم. اضغط على حسابك.' },
-  { find: () => document.querySelector<HTMLElement>('.sc-launch'), title: 'اسأل مدار', text: 'مرشدك في الزاوية: يعرف الصفحة التي أنت فيها ويجيب عن أسئلتك. اضغط الكرة.', closeMenu: true },
+  { find: byText('.dv2-side button, .dv2-side a', 'الوكلاء'), title: 'الوكلاء', text: 'من هنا تنشئ وكلاءك الصوتيين وتعدّل شخصيتهم وصوتهم وتجرّبهم بمكالمة.' },
+  { find: byText('.dv2-side button, .dv2-side a', 'قاعدة المعرفة'), title: 'قاعدة المعرفة', text: 'ارفع ملفاتك وجداولك ليجاوب الوكيل بمعلومات نشاطك.' },
+  { find: () => document.querySelector<HTMLElement>('.dv2-top-end > button[aria-label^="الوضع"]'), title: 'المظهر', text: 'بدّل بين الوضع الفاتح والداكن.' },
+  { find: () => document.querySelector<HTMLElement>('.am-btn'), title: 'الخطة والاستخدام', text: 'من قائمة حسابك ترى الخطة والاستهلاك والفوترة والدعم.' },
+  { find: () => document.querySelector<HTMLElement>('.sc-launch'), title: 'اسأل مدار', text: 'مرشدك في الزاوية: يعرف الصفحة التي أنت فيها ويجيب عن أسئلتك.', closeMenu: true },
 ]
 
 const CSS = `
@@ -23,6 +22,10 @@ const CSS = `
 @keyframes pt-pulse { 50% { box-shadow: 0 0 0 2px rgba(255,255,255,.95), 0 0 0 12px rgba(122,162,255,.12); } }
 .pt-card { position: fixed; z-index: 2002; width: 290px; max-width: calc(100vw - 24px); background: #14162b; color: #f2f4ff; border: 1px solid #2a2f58; border-radius: 16px; padding: 14px 16px; box-shadow: 0 18px 50px rgba(0,0,0,.5); animation: pt-in .25s ease both; direction: rtl; }
 @keyframes pt-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.pt-act { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+.pt-act button { font: inherit; font-size: 13px; font-weight: 600; height: 36px; padding: 0 16px; border-radius: 10px; cursor: pointer; border: 1px solid #2a2f58; background: transparent; color: #c4c8e6; }
+.pt-act button.pt-next { background: #f2f4ff; color: #14162b; border-color: #f2f4ff; }
+.pt-act button:focus-visible { outline: 2px solid #8fa6ff; outline-offset: 2px; }
 .pt-card small { color: #9aa0c4; font-size: 11.5px; letter-spacing: .02em; } .pt-card h4 { margin: 4px 0 4px; font-size: 15px; font-weight: 800; } .pt-card p { margin: 0; color: #c4c8e6; font-size: 13px; line-height: 1.8; }
 @media (prefers-reduced-motion: reduce) { .pt-ring, .pt-card { animation: none; } }
 `
@@ -34,10 +37,13 @@ export function ProductTour() {
   const [active, setActive] = useState(false)
   const [idx, setIdx] = useState(0)
   const [rect, setRect] = useState<DOMRect | null>(null)
+  // Once the tour has ended it must not start again while the saved «done» flag is still on its way back.
+  const ended = useRef(false)
 
-  useEffect(() => { if (wanted && !active) { const t = window.setTimeout(() => setActive(true), 900); return () => window.clearTimeout(t) } }, [wanted, active])
+  useEffect(() => { if (wanted && !active && !ended.current) { const t = window.setTimeout(() => setActive(true), 900); return () => window.clearTimeout(t) } }, [wanted, active])
 
   const finish = useCallback(async () => {
+    ended.current = true
     setActive(false)
     if (!isDemo && companyId) {
       await updateCompany(companyId, { clinic_settings: { ...companySettings, tour: 'done' } }).catch(() => null)
@@ -59,11 +65,13 @@ export function ProductTour() {
     if (!step) { void finish(); return }
     let el: HTMLElement | null = null
     let missing = 0
-    const onClick = () => { window.setTimeout(advance, 60) }
+    const onClick = () => { if (idx === STEPS.length - 1) void finish(); else window.setTimeout(advance, 60) }
     const tick = () => {
       const next = step.find()
       const r = next?.getBoundingClientRect()
       if (!next || !r || r.width === 0 || r.height === 0) {
+        // The last target (the orb) disappears as soon as its chat opens: that means the tour is done, not that it should keep pointing at nothing.
+        if (idx === STEPS.length - 1 && el) { void finish(); return }
         missing += 1
         if (missing > 8) { if (idx < STEPS.length - 1) setIdx((i) => i + 1); else void finish() }
         return
@@ -99,6 +107,10 @@ export function ProductTour() {
         <small>الخطوة {idx + 1} من {STEPS.length}</small>
         <h4>{step.title}</h4>
         <p>{step.text}</p>
+        <div className="pt-act">
+          <button type="button" onClick={() => void finish()}>تخطي</button>
+          <button type="button" className="pt-next" onClick={advance}>{idx === STEPS.length - 1 ? 'إنهاء' : 'التالي'}</button>
+        </div>
       </div>
     </>
   )
