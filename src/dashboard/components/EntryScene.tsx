@@ -1,59 +1,95 @@
 import { useEffect, useRef, useState } from 'react'
 
-// «الدخول لعالم مدار»: the full-screen moment a new owner sees between signing in and the first setup. Aurora colours drift,
-// the logo orb blooms with rings, a line of welcome fades up, then the whole scene zooms away into the onboarding page.
+// «صحوة الصوت»: the full-screen moment a new owner sees between signing in and the first setup. A silent line wakes into
+// a voice waveform in the logo's colours, the welcome types itself, then the whole scene lifts away like a curtain onto onboarding.
 
-const MIN_MS = 2800
-const EXIT_MS = 700
+const MIN_MS = 3600
+const EXIT_MS = 800
+const MSG = 'أهلًا بك في مدار'
+const COLS = [[63, 184, 255], [31, 46, 255], [142, 66, 249], [214, 220, 255]]
 
 const CSS = `
-.es { position: fixed; inset: 0; z-index: 9999; overflow: hidden; background: #05050B; color: #F2F3FA; display: grid; place-items: center; font-family: 'Readex Pro', 'Segoe UI', Tahoma, sans-serif;
-  animation: es-in .5s ease .3s both; transition: opacity ${EXIT_MS}ms ease, transform ${EXIT_MS}ms cubic-bezier(.5,0,.2,1), filter ${EXIT_MS}ms ease; }
-.es.out { opacity: 0; transform: scale(1.35); filter: blur(10px); pointer-events: none; }
-@keyframes es-in { from { opacity: 0; } to { opacity: 1; } }
-.es-b { position: absolute; border-radius: 50%; filter: blur(80px); mix-blend-mode: screen; opacity: .7; }
-.es-b1 { width: 60vmax; height: 60vmax; background: #1F2EFF; top: -25vmax; right: -15vmax; animation: es-d1 9s ease-in-out infinite; }
-.es-b2 { width: 50vmax; height: 50vmax; background: #8E42F9; bottom: -25vmax; left: -15vmax; animation: es-d2 11s ease-in-out infinite; }
-.es-b3 { width: 34vmax; height: 34vmax; background: #3FB8FF; top: 35%; left: 35%; opacity: .45; animation: es-d3 8s ease-in-out infinite; }
-@keyframes es-d1 { 50% { transform: translate(-12vmax, 10vmax) scale(1.2); } }
-@keyframes es-d2 { 50% { transform: translate(14vmax, -10vmax) scale(.9); } }
-@keyframes es-d3 { 50% { transform: translate(-8vmax, -8vmax) scale(1.3); } }
-.es-core { position: relative; z-index: 2; display: grid; justify-items: center; gap: 22px; text-align: center; padding: 24px; }
-.es-orb { position: relative; width: 120px; height: 120px; display: grid; place-items: center; animation: es-bloom 1.4s cubic-bezier(.2,.9,.2,1) .4s both; }
-.es-orb img { width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2; filter: drop-shadow(0 0 28px rgba(79, 110, 255, .8)); animation: es-spin 18s linear infinite; }
-.es-ring { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(143, 166, 255, .55); animation: es-ring 2.4s ease-out infinite; }
-.es-ring:nth-child(2) { animation-delay: .8s; } .es-ring:nth-child(3) { animation-delay: 1.6s; }
-@keyframes es-bloom { from { opacity: 0; transform: scale(.2) rotate(-90deg); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes es-spin { to { transform: rotate(360deg); } }
-@keyframes es-ring { from { transform: scale(1); opacity: .8; } to { transform: scale(3.4); opacity: 0; } }
-.es-t { margin: 0; font-size: clamp(32px, 6vw, 58px); font-weight: 700; line-height: 1.25; display: flex; gap: .28em; flex-wrap: wrap; justify-content: center; }
-.es-t span { display: inline-block; animation: es-word .9s cubic-bezier(.2,.9,.2,1) both; }
-.es-t span:nth-child(1) { animation-delay: 1.1s; } .es-t span:nth-child(2) { animation-delay: 1.3s; } .es-t span:nth-child(3) { animation-delay: 1.5s; background: linear-gradient(90deg, #3FB8FF, #8E42F9); -webkit-background-clip: text; background-clip: text; color: transparent; }
-@keyframes es-word { from { opacity: 0; transform: translateY(28px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
-.es-s { margin: 0; color: #A4A8C2; font-size: 15px; animation: es-word .9s ease 1.9s both; }
+.es { position: fixed; inset: 0; z-index: 9999; overflow: hidden; background: #040409; color: #F2F3FA; display: grid; place-items: center; font-family: 'Readex Pro', 'Segoe UI', Tahoma, sans-serif;
+  transition: transform ${EXIT_MS}ms cubic-bezier(.6,0,.2,1), opacity ${EXIT_MS}ms ease; }
+.es.out { transform: translateY(-100%); opacity: .2; pointer-events: none; }
+.es canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.es-cap { position: relative; z-index: 2; display: grid; justify-items: center; gap: 16px; text-align: center; padding: 24px; margin-top: 34vh; }
+.es-cap h1 { margin: 0; font-size: clamp(28px, 5vw, 52px); font-weight: 700; line-height: 1.25; min-height: 1.3em; }
+.es-caret { display: inline-block; width: 3px; height: .85em; background: #fff; margin-inline-start: 4px; vertical-align: -.08em; animation: es-blink 1s steps(1) infinite; }
+@keyframes es-blink { 50% { opacity: 0; } }
+.es-cap p { margin: 0; color: #A4A8C2; font-size: 15px; opacity: 0; animation: es-p .8s ease 2.6s forwards; }
+@keyframes es-p { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .es, .es * { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } }
 `
 
-/** `ready` says the next screen can be shown; the scene plays at least MIN_MS, then zooms away and calls `onDone`. */
+/** `ready` says the next screen can be shown; the scene plays at least MIN_MS, then lifts away and calls `onDone`. */
 export function EntryScene({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const [out, setOut] = useState(false)
+  const [typed, setTyped] = useState('')
+  const canvas = useRef<HTMLCanvasElement>(null)
   const start = useRef(performance.now())
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // The welcome line types itself after the wave has woken.
+  useEffect(() => {
+    if (reduce) { setTyped(MSG); return }
+    const timers = Array.from({ length: MSG.length }, (_, i) => window.setTimeout(() => setTyped(MSG.slice(0, i + 1)), 1100 + (i + 1) * 70))
+    return () => timers.forEach(window.clearTimeout)
+  }, [reduce])
+
+  // The waveform: one flat line that grows into nine coloured waves, then calms down.
+  useEffect(() => {
+    const c = canvas.current
+    const x = c?.getContext('2d')
+    if (!c || !x) return
+    const d = Math.min(2, window.devicePixelRatio || 1)
+    const fit = () => { c.width = Math.max(1, window.innerWidth * d); c.height = Math.max(1, window.innerHeight * d) }
+    fit(); window.addEventListener('resize', fit)
+    let raf = 0
+    const t0 = performance.now()
+    const frame = (now: number) => {
+      const t = (now - t0) / 1000, w = c.width, h = c.height, y0 = h * 0.42
+      x.clearRect(0, 0, w, h)
+      const wake = reduce ? 0.6 : Math.min(1, Math.max(0, (t - 0.4) / 1.2))
+      const calm = Math.max(0.35, 1 - Math.max(0, t - 2.4) * 0.4)
+      const lines = wake < 0.02 ? 1 : 9
+      for (let n = 0; n < lines; n++) {
+        const col = COLS[n % 4]
+        x.beginPath()
+        for (let X = 0; X <= w; X += 4 * d) {
+          const u = X / w, env = Math.pow(Math.sin(Math.PI * u), 1.6)
+          const amp = h * 0.16 * wake * calm * (1 - n * 0.07)
+          const Y = y0 + Math.sin(u * (10 + n) + t * (3 + n * 0.4) + n) * amp * env * Math.sin(t * 2.2 + n * 0.7) + Math.sin(u * 31 - t * 5) * amp * 0.18 * env
+          if (X === 0) x.moveTo(X, Y); else x.lineTo(X, Y)
+        }
+        x.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${wake < 0.02 ? 0.6 : 0.22 + 0.06 * (n % 3)})`
+        x.lineWidth = (wake < 0.02 ? 1.2 : 1.6) * d
+        x.shadowColor = `rgba(${col[0]},${col[1]},${col[2]},.6)`
+        x.shadowBlur = 8 * d
+        x.stroke()
+      }
+      x.shadowBlur = 0
+      if (!reduce) raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', fit) }
+  }, [reduce])
+
   useEffect(() => {
     if (!ready) return
-    const wait = Math.max(0, (reduce ? 500 : MIN_MS) - (performance.now() - start.current))
+    const wait = Math.max(0, (reduce ? 600 : MIN_MS) - (performance.now() - start.current))
     const t1 = window.setTimeout(() => setOut(true), wait)
     const t2 = window.setTimeout(onDone, wait + (reduce ? 20 : EXIT_MS))
     return () => { window.clearTimeout(t1); window.clearTimeout(t2) }
   }, [ready, onDone, reduce])
+
   return (
     <div className={`es${out ? ' out' : ''}`} dir="rtl" role="status" aria-label="جاري تجهيز مساحتك">
       <style>{CSS}</style>
-      <i className="es-b es-b1" /><i className="es-b es-b2" /><i className="es-b es-b3" />
-      <div className="es-core">
-        <div className="es-orb"><i className="es-ring" /><i className="es-ring" /><i className="es-ring" /><img src="/logo-orbit.png" alt="" /></div>
-        <h1 className="es-t"><span>أهلًا</span><span>بك</span><span>في مدار</span></h1>
-        <p className="es-s">نجهّز لك عالمك الخاص</p>
+      <canvas ref={canvas} aria-hidden="true" />
+      <div className="es-cap">
+        <h1 aria-label={MSG}><span aria-hidden="true">{typed}</span><span className="es-caret" aria-hidden="true" /></h1>
+        <p>وكيلك جاهز يسمعك ويرد عنك.</p>
       </div>
     </div>
   )
