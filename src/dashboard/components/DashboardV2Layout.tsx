@@ -231,14 +231,19 @@ export function DashboardV2Layout() {
 
   // First sign-in: an owner whose company has no agent yet and has not skipped setup is taken to the onboarding page.
   const onOnboarding = /\/onboarding\/?$/.test(location.pathname)
+  // The dashboard is held back (blank screen) until this check finishes, so a new owner never sees it flash before the redirect.
+  const [checkedFor, setCheckedFor] = useState<string | null>(null)
+  const needsGate = !isDemo && !!companyId && isOwner && !accountLoading && !onOnboarding && !companySettings?.onboarded
   useEffect(() => {
-    if (isDemo || !companyId || !isOwner || accountLoading || onOnboarding || companySettings?.onboarded) return
+    if (!needsGate || !companyId || checkedFor === companyId) return
     let live = true
     void supabase.from('agent_links').select('agent_id', { count: 'exact', head: true }).eq('company_id', companyId).then(({ count, error }) => {
-      if (live && !error && count === 0) navigate('/dashboard/onboarding', { replace: true })
+      if (!live) return
+      if (!error && count === 0) navigate('/dashboard/onboarding', { replace: true })
+      else setCheckedFor(companyId)
     })
     return () => { live = false }
-  }, [isDemo, companyId, isOwner, accountLoading, onOnboarding, companySettings, navigate])
+  }, [needsGate, companyId, checkedFor, navigate])
 
   useEffect(() => {
     setMoreOpen(false)
@@ -368,6 +373,10 @@ export function DashboardV2Layout() {
     return collapsed
       ? <Tooltip key={item.path} label={item.label} side="bottom" style={{ display: 'flex', width: '100%' }}>{btn}</Tooltip>
       : btn
+  }
+
+  if (needsGate && checkedFor !== companyId) {
+    return <div className="dv2-scope" dir="rtl" data-theme={theme} style={{ minHeight: '100dvh', background: 'var(--surface-canvas)' }} aria-busy="true" />
   }
 
   // The onboarding page owns the whole screen: no sidebar or top bar.
