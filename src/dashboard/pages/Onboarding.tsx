@@ -89,6 +89,13 @@ const CSS = `
 const TYPE_LABEL: Record<string, string> = { text: 'نص', number: 'رقم', yes_no: 'نعم/لا' }
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'تعذّر إكمال الطلب')
 
+/** The field starts with «https://», so a pasted full link would double it: keep exactly one https:// in front, and add it when a bare domain is typed. */
+function cleanSite(raw: string): string {
+  if (/^(?:h|ht|htt|https?)?:?\/{0,2}$/i.test(raw.trim())) return 'https://'
+  const rest = raw.trim().replace(/^(?:https?:\/\/|\/\/)+/i, '')
+  return `https://${rest}`
+}
+
 export function DashboardV2Onboarding() {
   const { companyId, isDemo, companyName, companySettings, refreshAccount, logout } = useWorkspace()
   const navigate = useNavigate()
@@ -215,7 +222,7 @@ export function DashboardV2Onboarding() {
         </button>
         {way === 'site' && (
           <div className="ob-way-b">
-            <label className="ob-f"><span>موقع الشركة <b style={{ color: 'var(--bad, #dc2626)' }}>*</b></span><input className="ob-in" dir="ltr" value={site} placeholder="https://" onChange={(e) => setSite(e.target.value)} /><small>أدخل الرابط كاملًا بدءًا بـ https://</small></label>
+            <label className="ob-f"><span>موقع الشركة <b style={{ color: 'var(--bad, #dc2626)' }}>*</b></span><input className="ob-in" dir="ltr" value={site} placeholder="https://" onChange={(e) => setSite(cleanSite(e.target.value))} /><small>أدخل الرابط كاملًا بدءًا بـ https://</small></label>
             <label className="ob-f"><span>اسم النشاط</span><input className="ob-in" value={bizName} onChange={(e) => setBizName(e.target.value)} /></label>
             <label className="ob-f"><span>اسم الوكيل</span><input className="ob-in" value={agentName} onChange={(e) => setAgentName(e.target.value)} /></label>
             <button type="button" className="ob-btn full" disabled={!/^https:\/\/[^/\s]+\.[^/\s]+/.test(site.trim()) || !bizName.trim() || !agentName.trim()} onClick={() => void generate()}>أنشئ وكيلي <Next size={16} /></button>
@@ -251,7 +258,7 @@ export function DashboardV2Onboarding() {
         <label className="ob-f"><span>اسم النشاط *</span><input className="ob-in" value={bizName} onChange={(e) => setBizName(e.target.value)} /></label>
         <label className="ob-f"><span>اسم الوكيل *</span><input className="ob-in" value={agentName} onChange={(e) => setAgentName(e.target.value)} /></label>
       </div>
-      <label className="ob-f"><span>الموقع الإلكتروني (اختياري)</span><input className="ob-in" dir="ltr" value={site === 'https://' ? '' : site} placeholder="https://" onChange={(e) => setSite(e.target.value)} /><small>إن أدخلته يقرأ الوكيل الموقع لمعرفة الخدمات والأسعار وأوقات العمل.</small></label>
+      <label className="ob-f"><span>الموقع الإلكتروني (اختياري)</span><input className="ob-in" dir="ltr" value={site === 'https://' ? '' : site} placeholder="https://" onChange={(e) => setSite(cleanSite(e.target.value))} /><small>إن أدخلته يقرأ الوكيل الموقع لمعرفة الخدمات والأسعار وأوقات العمل.</small></label>
       <label className="ob-f"><span>التعليمات *</span><small>صف خدماتك وأوقات العمل والأسعار والسياسات، وما ينبغي أن يفعله الوكيل في المكالمة.</small><textarea className="ob-in" value={instructions} maxLength={2500} onChange={(e) => setInstructions(e.target.value)} placeholder="صف خدماتك وأوقات العمل والأسعار والسياسات، وما ينبغي أن يفعله الوكيل في المكالمة." /></label>
       <div className="ob-row">{back('caps')}<button type="button" className="ob-btn" disabled={!bizName.trim() || !agentName.trim() || !instructions.trim()} onClick={() => void generate()}>إنشاء الوكيل</button></div>
     </div>
