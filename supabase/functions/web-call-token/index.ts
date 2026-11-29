@@ -44,6 +44,14 @@ async function find(db: ReturnType<typeof createClient>, key: string): Promise<T
   return { company_id: w.company_id, agent_id: w.call_agent_id, origins: w.call_allowed_origins ?? [], direct_link: false, name: '', config: { color: w.color, position: corner, label: w.call_label, panel: { brand: w.color } } }
 }
 
+// A company may use paid features (calls) only with an active subscription: not a trial, status active, with start and end dates.
+// This is the same rule the dashboard uses to show the Free plan.
+async function isSubscribed(db: ReturnType<typeof createClient>, companyId: string | null): Promise<boolean> {
+  if (!companyId) return false
+  const { data } = await db.from('companies').select('status, subscription_status, subscription_start_date, subscription_end_date').eq('id', companyId).maybeSingle()
+  return Boolean(data && data.status !== 'trial' && data.subscription_status === 'active' && data.subscription_start_date && data.subscription_end_date)
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'GET' && req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
@@ -73,6 +81,8 @@ Deno.serve(async (req) => {
   const w = await find(db, key)
   if (!w || !w.agent_id) return json({ error: 'not found' }, 404)
   if (body?.page === true && !w.direct_link) return json({ error: 'not found' }, 404)
+  // A site's call button is a paid feature: no active subscription, no call.
+  if (!(await isSubscribed(db, w.company_id))) return json({ error: 'subscription_required' }, 402)
 
   const allowed = w.origins.map(origin).filter(Boolean)
   const from = origin(req.headers.get('origin') ?? '')

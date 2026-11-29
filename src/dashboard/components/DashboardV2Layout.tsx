@@ -14,6 +14,7 @@ import { type ThemePref } from './AccountMenu'
 import { SupportChat } from './SupportChat'
 import { ProductTour } from './ProductTour'
 import { EntryScene } from './EntryScene'
+import { SubscribeDialog } from './SubscribeDialog'
 import { WorkspaceAvatar } from './WorkspaceAvatar'
 import { GlobalSearch } from './GlobalSearch'
 import { TopBar, TOPBAR_CSS } from './TopBar'
@@ -538,6 +539,7 @@ export function DashboardV2Layout() {
       <GlobalSearch base={base} />
       <SupportChat />
       <ProductTour />
+      <SubscribeDialog />
       <WhatsNew base={base} />
       <ShortcutsOverlay />
       {showBookings && (

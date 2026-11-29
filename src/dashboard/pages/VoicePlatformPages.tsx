@@ -9,6 +9,7 @@ import {
 } from '@/lib/queries/agentConfig'
 import { Badge, Button, Card, Dialog, Input, Select } from '@/dashboard/components/primitives'
 import { EmptyState, useToast } from '@/dashboard/components/uiExtras'
+import { requestSubscription } from '@/dashboard/components/SubscribeDialog'
 import { CallPanel, type CallSpeaker } from '@/dashboard/components/CallPanel'
 import { NightPage, PageHead } from './shared/night'
 import './growth.css'
@@ -184,7 +185,7 @@ function CampaignResults({ campaign }: { campaign: VoiceCampaign }) {
 /** A browser call to one voice agent: start(agentId) asks for the mic and connects; hangUp() ends it.
  *  While live it also reports who is speaking (`speaker`), how loud (`level`, 0 to 1) and the call length. */
 export function useWebCall() {
-  const { isDemo } = useWorkspace()
+  const { isDemo, isSubscribed } = useWorkspace()
   const pushToast = useToast()
   const [state, setState] = useState<'idle' | 'connecting' | 'live'>('idle')
   const [agentId, setLive] = useState<string | null>(null)
@@ -212,9 +213,12 @@ export function useWebCall() {
   async function start(id: string) {
     if (isDemo) { pushToast({ kind: 'info', title: 'المكالمة التجريبية تشتغل في حسابك الحقيقي فقط' }); return }
     if (!id || state !== 'idle') return
+    // A free account cannot call: show the subscribe popup instead of connecting.
+    if (!isSubscribed) { requestSubscription(); return }
     setState('connecting'); setLive(id)
     try {
       const { data, error } = await supabase.functions.invoke('nabrah-call', { body: { op: 'web_call', agent_id: id } })
+      if (data?.error === 'subscription_required' || (error as { context?: { status?: number } } | null)?.context?.status === 402) { await hangUp(); requestSubscription(); return }
       if (error || !data?.token || !data?.url) throw new Error('token')
       const { Room, RoomEvent, Track } = await import('livekit-client')
       const room = new Room()

@@ -26,6 +26,14 @@ async function nabrah(path: string, key: string, body: unknown) {
   return text ? JSON.parse(text) : null
 }
 
+// A company may use paid features (calls) only with an active subscription: not a trial, status active, with start and end dates.
+// This is the same rule the dashboard uses to show the Free plan.
+async function isSubscribed(db: ReturnType<typeof createClient>, companyId: string | null): Promise<boolean> {
+  if (!companyId) return false
+  const { data } = await db.from('companies').select('status, subscription_status, subscription_start_date, subscription_end_date').eq('id', companyId).maybeSingle()
+  return Boolean(data && data.status !== 'trial' && data.subscription_status === 'active' && data.subscription_start_date && data.subscription_end_date)
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
@@ -55,6 +63,7 @@ Deno.serve(async (req) => {
   }
 
   try {
+    if ((op === 'web_call' || op === 'launch_campaign') && !admin && !(await isSubscribed(db, companyId))) return json({ error: 'subscription_required' }, 402)
     if (op === 'web_call') {
       const agentId = String(body?.agent_id ?? '')
       if (!ID.test(agentId) || !(await mayUse(null, agentId))) return json({ error: 'not found' }, 404)
