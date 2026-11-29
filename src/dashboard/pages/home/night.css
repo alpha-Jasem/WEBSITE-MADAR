@@ -81,6 +81,11 @@
 .nx-kpi > span { color: var(--muted); font-size: 12.5px; display: block; }
 .nx-kpi b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 26px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .nx-kpi i { font-style: normal; font-size: 11.5px; color: var(--dim); display: block; }
+.nx-kpi.has-ico { padding: 16px; display: grid; gap: 2px; }
+.nx-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 14px; font-style: normal; color: var(--ico, var(--sky)); background: color-mix(in srgb, var(--ico, var(--sky)) 15%, transparent); }
+.nx-ico svg { width: 20px; height: 20px; }
+.nx-ico.violet { --ico: #A78BFA; } .nx-ico.green { --ico: #34D399; } .nx-ico.amber { --ico: #FBBF24; } .nx-ico.rose { --ico: #F472B6; } .nx-ico.blue { --ico: #60A5FA; } .nx-ico.teal { --ico: #2DD4BF; }
+.dv2-scope[data-theme="light"] .nx-ico.violet { --ico: #7C3AED; } .dv2-scope[data-theme="light"] .nx-ico.green { --ico: #059669; } .dv2-scope[data-theme="light"] .nx-ico.amber { --ico: #B45309; } .dv2-scope[data-theme="light"] .nx-ico.rose { --ico: #DB2777; } .dv2-scope[data-theme="light"] .nx-ico.blue { --ico: #2563EB; } .dv2-scope[data-theme="light"] .nx-ico.teal { --ico: #0D9488; }
 .nx-kpi i.up { color: var(--ok); }
 .nx-kpi i.down { color: var(--bad); }
 

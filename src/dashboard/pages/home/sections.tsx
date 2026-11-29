@@ -105,13 +105,14 @@ export function AgentCard({ status, statusTone, active, channels, stats, onCalls
 
 // ─── KPI tiles ──────────────────────────────────────────────────────────────
 
-export interface KpiTile { label: string; value: string; note: string; trend?: 'up' | 'down' }
+export interface KpiTile { label: string; value: string; note: string; trend?: 'up' | 'down'; icon?: ReactNode; tone?: 'violet' | 'green' | 'amber' | 'rose' | 'blue' | 'teal' }
 
 export function KpiTiles({ tiles, wide }: { tiles: KpiTile[]; wide?: boolean }) {
   return (
     <div className={`nx-kpis ${wide ? 'wide' : ''}`}>
       {tiles.map((k) => (
-        <div key={k.label} className="nx-kpi">
+        <div key={k.label} className={`nx-kpi${k.icon ? ' has-ico' : ''}`}>
+          {k.icon && <em className={`nx-ico ${k.tone || 'blue'}`} aria-hidden="true">{k.icon}</em>}
           <span>{k.label}</span>
           <b>{k.value}</b>
           <i className={k.trend || ''}>{k.note}</i>

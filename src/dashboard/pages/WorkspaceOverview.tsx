@@ -6,6 +6,7 @@ import { useIntegrations } from '@/lib/dashboardQueries'
 import { useVoiceServices } from '@/lib/queries/agentConfig'
 import { useVoiceRead, voiceRead, type VoiceAgent, type VoiceCallSummary } from '@/lib/queries/voicePlatform'
 import { saudiHour } from '@/lib/saudiTime'
+import { Bot, Clock, Layers, Percent, PhoneCall, PhoneIncoming, PhoneMissed, Users } from 'lucide-react'
 import { HourlyChart, KpiTiles, ReplyRing, type KpiTile } from './home/sections'
 import { PillBar } from './HomeWidgets'
 
@@ -86,17 +87,17 @@ export function DashboardV2WorkspaceOverview() {
 
   const connected = (integrations ?? []).filter((i) => i.status === 'connected').length
   const stats: KpiTile[] = [
-    { label: 'وكلاء الصوت', value: fmtN(agents.length), note: 'في هذه المساحة' },
-    { label: 'قنوات الصوت', value: fmtN(lines.length), note: 'خطوط وارد وصادر' },
-    { label: 'أعضاء الفريق', value: team == null ? '—' : fmtN(team), note: 'مع مالك الحساب' },
-    { label: 'التكاملات', value: fmtN(connected), note: 'مربوطة الآن' },
+    { label: 'وكلاء الصوت', value: fmtN(agents.length), note: 'في هذه المساحة', icon: <Bot />, tone: 'violet' },
+    { label: 'قنوات الصوت', value: fmtN(lines.length), note: 'خطوط وارد وصادر', icon: <PhoneIncoming />, tone: 'green' },
+    { label: 'أعضاء الفريق', value: team == null ? '—' : fmtN(team), note: 'مع مالك الحساب', icon: <Users />, tone: 'amber' },
+    { label: 'التكاملات', value: fmtN(connected), note: 'مربوطة الآن', icon: <Layers />, tone: 'rose' },
   ]
   const loadingCalls = calls == null
   const perf: KpiTile[] = [
-    { label: 'إجمالي المكالمات', value: loadingCalls ? '…' : fmtN(month.total), note: 'آخر 30 يوم' },
-    { label: 'المكالمات الفائتة', value: loadingCalls ? '…' : fmtN(month.missed), note: 'ما انرد عليها' },
-    { label: 'معدل النجاح', value: month.total ? `${Math.round((month.answered / month.total) * 100)}%` : '—', note: 'مكالمات اكتملت' },
-    { label: 'متوسط المدة', value: fmtDur(month.avg), note: 'للمكالمة الواحدة' },
+    { label: 'إجمالي المكالمات', value: loadingCalls ? '…' : fmtN(month.total), note: 'آخر 30 يوم', icon: <PhoneCall />, tone: 'blue' },
+    { label: 'المكالمات الفائتة', value: loadingCalls ? '…' : fmtN(month.missed), note: 'ما انرد عليها', icon: <PhoneMissed />, tone: 'amber' },
+    { label: 'معدل النجاح', value: month.total ? `${Math.round((month.answered / month.total) * 100)}%` : '—', note: 'مكالمات اكتملت', icon: <Percent />, tone: 'teal' },
+    { label: 'متوسط المدة', value: fmtDur(month.avg), note: 'للمكالمة الواحدة', icon: <Clock />, tone: 'violet' },
   ]
 
   const quota = usageMetrics.find((m) => m.key === 'smart_calls' && m.limit > 0) ?? usageMetrics.find((m) => m.limit > 0)
