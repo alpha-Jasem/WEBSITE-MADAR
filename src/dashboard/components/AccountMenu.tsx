@@ -28,13 +28,16 @@ export function usePlanUsage() {
 
 /** The numbers the account menu and the billing page show: share used, and minutes total/remaining when the plan has call minutes. */
 export function useAccountUsage() {
-  const { packageType, isDemo, usageMetrics } = useWorkspace()
+  const { packageType, isDemo, usageMetrics, isSubscribed } = useWorkspace()
+  // Without a subscription the account is on the Free plan: nothing included, no credit, so nothing is shown as used or left.
+  const free = !isDemo && !isSubscribed
   const metrics = isDemo ? getUsageMetrics(packageType) : usageMetrics
   const pct = getOverallUsage(packageType, metrics)
   const calls = metrics.find((m) => m.key === 'smart_calls')
   const total = calls && calls.limit > 0 ? calls.limit : null
   const remaining = total != null && calls ? Math.max(0, total - calls.used) : null
-  return { pct, total, remaining, planName: 'ستارتر' }
+  if (free) return { pct: 0, total: null, remaining: null, planName: 'مجانية', free }
+  return { pct, total, remaining, planName: 'ستارتر', free }
 }
 
 export const ACCOUNT_MENU_CSS = `

@@ -7,6 +7,7 @@ import { updateCompany } from '@/lib/dashboardQueries'
 import { Button, Dialog, Input } from '@/dashboard/components/primitives'
 import { useToast } from '@/dashboard/components/uiExtras'
 import { NightPage } from './shared/night'
+import { useAccountUsage } from '@/dashboard/components/AccountMenu'
 import { WorkspaceAvatar } from '@/dashboard/components/WorkspaceAvatar'
 
 // مساحات عملي: the workspaces the signed-in person belongs to, each with its members, invite, rename and delete actions.
@@ -75,8 +76,8 @@ export function DashboardV2Workspaces() {
   // The demo has no rows to count, so it shows sample values.
   const agentCount = isDemo ? 3 : agents
   const updatedAt = isDemo ? '2026-11-20' : updated
-  // Every company is on the Starter plan until plans are stored per company; the old package names are no longer shown.
-  const plan = 'ستارتر'
+  // Free until the company subscribes; a subscribed company shows Starter until plans are stored per company.
+  const plan = useAccountUsage().planName
 
   async function copyId(id: string) {
     try { await navigator.clipboard.writeText(id); pushToast({ kind: 'success', title: 'نُسخ معرّف مساحة العمل' }) }
