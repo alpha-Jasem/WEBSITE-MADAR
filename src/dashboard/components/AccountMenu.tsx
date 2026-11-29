@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  User, CreditCard, LifeBuoy, LogOut, Settings,
+  User, CreditCard, LifeBuoy, LogOut, Settings, Compass,
 } from 'lucide-react'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { getOverallUsage, getUsageMetrics } from '@/lib/clinicOSProduct'
@@ -107,6 +107,8 @@ export function AccountMenu({ base }: { base: string }) {
     { kind: 'item', id: 'settings', label: 'الإعدادات', icon: <Settings />, onSelect: go(`${base}/settings`) },
     { kind: 'item', id: 'billing', label: 'الفوترة', icon: <CreditCard />, onSelect: go(`${base}/billing`) },
     { kind: 'item', id: 'help', label: 'الدعم', icon: <LifeBuoy />, onSelect: go(`${base}/help`) },
+    // Temporary: replays the product tour so it can be tested without making a new account.
+    { kind: 'item', id: 'tour', label: 'استكشاف', icon: <Compass />, onSelect: () => { window.dispatchEvent(new Event('madar:start-tour')) } },
     { kind: 'sep', id: 's2' },
     { kind: 'item', id: 'logout', label: 'تسجيل الخروج', icon: <LogOut />, danger: true, onSelect: () => { void logout() } },
   ]
