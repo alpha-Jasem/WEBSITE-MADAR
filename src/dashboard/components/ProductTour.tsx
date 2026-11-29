@@ -42,13 +42,6 @@ export function ProductTour() {
 
   useEffect(() => { if (wanted && !active && !ended.current) { const t = window.setTimeout(() => setActive(true), 900); return () => window.clearTimeout(t) } }, [wanted, active])
 
-  // Temporary test hook: the «استكشاف» item in the account menu restarts the tour from the first step.
-  useEffect(() => {
-    const start = () => { ended.current = false; setIdx(0); setRect(null); setActive(true) }
-    window.addEventListener('madar:start-tour', start)
-    return () => window.removeEventListener('madar:start-tour', start)
-  }, [])
-
   const finish = useCallback(async () => {
     ended.current = true
     setActive(false)
