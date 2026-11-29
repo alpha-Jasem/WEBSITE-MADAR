@@ -9,10 +9,10 @@ import { useToast } from '@/dashboard/components/uiExtras'
 
 interface Voice { id: string; name: string; en: string; gender: 'female' | 'male'; note: string }
 const VOICES: Voice[] = [
-  { id: '0199977c-5e56-754e-b6e9-eff6ad8172e9', name: 'سارة', en: 'Sarah', gender: 'female', note: 'لهجة سعودية عامة، دافئة وواضحة' },
-  { id: '019bd191-e97b-7ca5-8ce2-e24f08b0c105', name: 'نورة', en: 'Noura', gender: 'female', note: 'صوت نسائي سعودي، هادئ ومهني' },
-  { id: '0199977c-5e55-7391-af0c-1a2137e5d002', name: 'عمر', en: 'Omar', gender: 'male', note: 'لهجة سعودية عامة، ثابت وودود' },
-  { id: '019bd192-4e2f-7ebe-b462-861831b3ba80', name: 'علي', en: 'Ali', gender: 'male', note: 'صوت رجالي سعودي، رسمي وقريب' },
+  { id: '01a1f524-aee2-7e2e-9a31-046fa34cc625', name: 'سارة', en: 'Sara', gender: 'female', note: 'صوت نسائي سعودي، دافئ وواضح' },
+  { id: '01a1f523-277b-747f-804c-13f7f68f5735', name: 'محمد', en: 'Mohammed', gender: 'male', note: 'صوت رجالي سعودي، ثابت وودود' },
+  { id: '01a20121-e23f-7482-9418-3376514241d2', name: 'نورة', en: 'Norah', gender: 'female', note: 'صوت نسائي سعودي، هادئ ومهني' },
+  { id: '01a1f524-16b2-7f18-9250-03de3b78bc30', name: 'فهد', en: 'Fahad', gender: 'male', note: 'صوت رجالي سعودي، رسمي وقريب' },
 ]
 
 // On the live site the samples come through our own address; on a developer machine straight from the API.

@@ -16,10 +16,10 @@ const json = (body: unknown, status = 200) =>
 
 // The voices customers can sample. Keep in step with src/dashboard/pages/Voices.tsx.
 const VOICES = new Set([
-  '0199977c-5e56-754e-b6e9-eff6ad8172e9', // سارة
-  '019bd191-e97b-7ca5-8ce2-e24f08b0c105', // نورة
-  '0199977c-5e55-7391-af0c-1a2137e5d002', // عمر
-  '019bd192-4e2f-7ebe-b462-861831b3ba80', // علي
+  '01a1f524-aee2-7e2e-9a31-046fa34cc625', // سارة
+  '01a1f523-277b-747f-804c-13f7f68f5735', // محمد
+  '01a20121-e23f-7482-9418-3376514241d2', // نورة
+  '01a1f524-16b2-7f18-9250-03de3b78bc30', // فهد
 ])
 const TEXT = 'هلا والله، معك وكيلك من مدار. كيف أقدر أساعدك اليوم؟'
 const BUCKET = 'voice-samples'
