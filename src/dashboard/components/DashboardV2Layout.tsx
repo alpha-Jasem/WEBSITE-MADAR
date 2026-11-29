@@ -381,6 +381,12 @@ export function DashboardV2Layout() {
 
   // First run: the entry scene covers everything (the dashboard is never drawn) until the first-run check is done and the scene has played.
   const checking = needsGate && checkedFor !== companyId
+  // Before the account has loaded for the first time we do not know whether this is a first run, so nothing is drawn yet.
+  const accountSeen = useRef(false)
+  if (!accountLoading) accountSeen.current = true
+  if (!isDemo && accountLoading && !accountSeen.current && !onOnboarding && !playIntro) {
+    return <div className="dv2-scope" dir="rtl" data-theme={theme} style={{ minHeight: '100dvh', background: 'var(--surface-canvas)' }} aria-busy="true" />
+  }
   if (checking || playIntro) {
     return (
       <>
