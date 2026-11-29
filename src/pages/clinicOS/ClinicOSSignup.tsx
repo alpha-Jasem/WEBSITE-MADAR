@@ -114,7 +114,7 @@ export const ClinicOSSignup = () => {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) throw new Error('otp_invalid')
       await createCompany(session.access_token)
-      navigate('/dashboard?welcome=1', { replace: true })
+      navigate('/dashboard/onboarding', { replace: true })
     } catch (err) {
       setError(explain(err))
     } finally {
@@ -141,7 +141,7 @@ export const ClinicOSSignup = () => {
       const { error: pwErr } = await supabase.auth.updateUser({ password })
       if (pwErr) console.warn('Password update failed (non-fatal):', pwErr.message)
 
-      navigate('/dashboard?welcome=1', { replace: true })
+      navigate('/dashboard/onboarding', { replace: true })
     } catch (err) {
       setError(explain(err))
     } finally {
