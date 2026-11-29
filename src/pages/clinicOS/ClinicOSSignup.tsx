@@ -38,6 +38,8 @@ export const ClinicOSSignup = () => {
 
   // Coming back from Google: an account that already has a company goes to the dashboard, a new one asks for the company details.
   useEffect(() => {
+    // Only when returning from Google: anyone opening the page directly gets the normal form, even if a session already exists in the browser.
+    if (new URLSearchParams(window.location.search).get('google') !== '1') return
     let live = true
     void (async () => {
       const { data: { session } } = await supabase.auth.getSession()
