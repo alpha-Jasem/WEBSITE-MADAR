@@ -6,7 +6,6 @@ import { supabase } from '@/lib/supabase'
 import { updateCompany } from '@/lib/dashboardQueries'
 import { agentWrite } from '@/lib/queries/voicePlatform'
 import { saveAnalysisGroup, syncAnalysisGroups, type AnalysisField } from '@/lib/queries/agentConfig'
-import { GlassOrb } from '@/dashboard/components/GlassOrb'
 import { useToast } from '@/dashboard/components/uiExtras'
 
 // أول دخول: تسمية مساحة العمل ثم إنشاء أول وكيل (من الموقع أو من قالب)، مراجعة خيارات يقترحها الذكاء الاصطناعي،
@@ -17,7 +16,7 @@ interface Plan {
   questions: { q: string; options: { label: string; recommended: boolean }[] }[]
   analysis: { name: string; fields: AnalysisField[] }
 }
-type Step = 'welcome' | 'name' | 'method' | 'industry' | 'caps' | 'details' | 'working' | 'review' | 'analysis' | 'creating' | 'failed' | 'done'
+type Step = 'name' | 'method' | 'industry' | 'caps' | 'details' | 'working' | 'review' | 'analysis' | 'creating' | 'failed' | 'done'
 
 const INDUSTRIES: [string, ReactNode][] = [
   ['الرعاية الصحية', <HeartPulse size={18} />], ['التجزئة والتجارة الإلكترونية', <ShoppingBag size={18} />], ['العقارات', <Home size={18} />], ['المطاعم والضيافة', <ConciergeBell size={18} />],
@@ -56,7 +55,6 @@ const CSS = `
 .ob-dots { display: flex; gap: 7px; justify-content: center; margin-bottom: 8px; } .ob-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-2, #444); transition: width .3s, background .3s; } .ob-dots i.on { width: 30px; border-radius: 99px; background: var(--ink); }
 .ob h1 { margin: 0; font-size: 30px; font-weight: 800; text-align: center; text-wrap: balance; } .ob h2 { margin: 0; font-size: 24px; font-weight: 800; }
 .ob p.sub { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.9; } .ob .center { text-align: center; }
-.ob-welcome { text-align: center; display: grid; gap: 16px; justify-items: center; } .ob-welcome h1 { font-size: 40px; }
 .ob-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 14px; border: 0; background: var(--ink); color: var(--panel); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .ob-btn:disabled { opacity: .45; cursor: not-allowed; } .ob-btn.full { width: 100%; }
 .ob-ghost { height: 42px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
@@ -82,7 +80,6 @@ const CSS = `
 .ob-grp { border: 1px solid var(--line); border-radius: 20px; background: var(--panel); padding: 16px; display: grid; gap: 12px; }
 .ob-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; } .ob-field { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; } .ob-field b { font-size: 14px; } .ob-field small { color: var(--muted); font-size: 12.5px; line-height: 1.7; } .ob-field em { font-style: normal; font-size: 11px; background: var(--hover-bg); border-radius: 99px; padding: 2px 9px; width: fit-content; }
 .ob-err { color: var(--bad, #dc2626); font-size: 13.5px; line-height: 1.8; }
-.ob-orb { display: grid; justify-items: center; margin-bottom: 4px; }
 @media (prefers-reduced-motion: reduce) { .ob-box, .ob-work .spin { animation: none; } }
 `
 
@@ -101,7 +98,7 @@ export function DashboardV2Onboarding() {
   const navigate = useNavigate()
   const pushToast = useToast()
   const base = isDemo ? '/demo-review' : '/dashboard'
-  const [step, setStep] = useState<Step>('welcome')
+  const [step, setStep] = useState<Step>('name')
   const [wsName, setWsName] = useState(companyName || '')
   const [way, setWay] = useState<'site' | 'template'>('site')
   const [site, setSite] = useState('https://')
@@ -121,7 +118,7 @@ export function DashboardV2Onboarding() {
   useEffect(() => { if (!nameTouched.current && companyName) setWsName(companyName) }, [companyName])
   useEffect(() => { if (!bizName && wsName) setBizName(wsName) }, [wsName]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const dotIndex = step === 'done' ? 3 : step === 'welcome' ? 0 : step === 'name' ? 0 : ['method', 'industry', 'caps', 'details'].includes(step) ? 1 : step === 'working' ? 2 : 3
+  const dotIndex = step === 'done' ? 3 : step === 'name' ? 0 : ['method', 'industry', 'caps', 'details'].includes(step) ? 1 : step === 'working' ? 2 : 3
 
   async function markDone(tour = false) {
     if (isDemo || !companyId) return
@@ -197,20 +194,12 @@ export function DashboardV2Onboarding() {
   const Next = ArrowLeft
 
   let body: ReactNode = null
-  if (step === 'welcome') body = (
-    <div className="ob-box ob-welcome">
-      <div className="ob-orb"><GlassOrb size={96} energy={0.5} /></div>
-      <h1>أهلًا بك في مدار</h1>
-      <p className="sub">لنجهّز مساحة عملك وأول وكيل صوتي لك. تأخذ دقائق قليلة.</p>
-      <button type="button" className="ob-btn" onClick={() => setStep('name')}>ابدأ <Next size={16} /></button>
-    </div>
-  )
   if (step === 'name') body = (
     <div className="ob-box">{dots}
       <div><h2>سمِّ مساحة العمل</h2><p className="sub">مساحة العمل تضم وكلاءك وأرقامك وسجل مكالماتك.</p></div>
       <label className="ob-f"><span>اسم مساحة العمل</span><input className="ob-in" value={wsName} maxLength={80} onChange={(e) => { nameTouched.current = true; setWsName(e.target.value) }} /><small>يمكنك تغيير الاسم لاحقًا من الإعدادات.</small></label>
       {error && <div className="ob-err" role="alert">{error}</div>}
-      <div className="ob-row"><button type="button" className="ob-ghost" onClick={() => setStep('welcome')}>رجوع</button><button type="button" className="ob-btn" disabled={!wsName.trim() || busy} onClick={() => void saveName()}>{busy ? 'جارِ الحفظ…' : <>متابعة <Next size={16} /></>}</button></div>
+      <div className="ob-row"><span /><button type="button" className="ob-btn" disabled={!wsName.trim() || busy} onClick={() => void saveName()}>{busy ? 'جارِ الحفظ…' : <>متابعة <Next size={16} /></>}</button></div>
     </div>
   )
   if (step === 'method') body = (
