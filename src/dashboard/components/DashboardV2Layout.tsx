@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -13,6 +13,7 @@ import { useSupportTickets } from '@/lib/dashboardQueries'
 import { type ThemePref } from './AccountMenu'
 import { SupportChat } from './SupportChat'
 import { ProductTour } from './ProductTour'
+import { EntryScene } from './EntryScene'
 import { WorkspaceAvatar } from './WorkspaceAvatar'
 import { GlobalSearch } from './GlobalSearch'
 import { TopBar, TOPBAR_CSS } from './TopBar'
@@ -233,13 +234,16 @@ export function DashboardV2Layout() {
   const onOnboarding = /\/onboarding\/?$/.test(location.pathname)
   // The dashboard is held back (blank screen) until this check finishes, so a new owner never sees it flash before the redirect.
   const [checkedFor, setCheckedFor] = useState<string | null>(null)
+  // The signup page leaves a flag so the entry scene also plays when a brand-new account lands on the onboarding page.
+  const [playIntro, setPlayIntro] = useState(() => { try { return sessionStorage.getItem('madar_entry') === '1' } catch { return false } })
+  const endIntro = useCallback(() => { try { sessionStorage.removeItem('madar_entry') } catch { /* storage unavailable */ } setPlayIntro(false) }, [])
   const needsGate = !isDemo && !!companyId && isOwner && !accountLoading && !onOnboarding && !companySettings?.onboarded
   useEffect(() => {
     if (!needsGate || !companyId || checkedFor === companyId) return
     let live = true
     void supabase.from('agent_links').select('agent_id', { count: 'exact', head: true }).eq('company_id', companyId).then(({ count, error }) => {
       if (!live) return
-      if (!error && count === 0) navigate('/dashboard/onboarding', { replace: true })
+      if (!error && count === 0) { setPlayIntro(true); navigate('/dashboard/onboarding', { replace: true }) }
       else setCheckedFor(companyId)
     })
     return () => { live = false }
@@ -375,8 +379,19 @@ export function DashboardV2Layout() {
       : btn
   }
 
-  if (needsGate && checkedFor !== companyId) {
-    return <div className="dv2-scope" dir="rtl" data-theme={theme} style={{ minHeight: '100dvh', background: 'var(--surface-canvas)' }} aria-busy="true" />
+  // First run: the entry scene covers everything (the dashboard is never drawn) until the first-run check is done and the scene has played.
+  const checking = needsGate && checkedFor !== companyId
+  if (checking || playIntro) {
+    return (
+      <>
+        {onOnboarding && (
+          <div className="dv2-scope" dir="rtl" data-theme={theme} style={{ minHeight: '100dvh', background: 'var(--surface-canvas)' }}>
+            <ToastProvider><style>{SHELL_CSS}</style><Outlet /></ToastProvider>
+          </div>
+        )}
+        <EntryScene ready={!checking} onDone={endIntro} />
+      </>
+    )
   }
 
   // The onboarding page owns the whole screen: no sidebar or top bar.
