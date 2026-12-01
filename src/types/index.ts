@@ -55,6 +55,8 @@ export interface Company {
   is_demo?: boolean
   /** free, starter, pro, scale or enterprise. Set by an admin. */
   plan_tier?: string
+  /** Switch only; no payment method is connected yet. */
+  auto_renew?: boolean
   subscription_status?: string | null
   subscription_start_date?: string | null
   subscription_end_date?: string | null

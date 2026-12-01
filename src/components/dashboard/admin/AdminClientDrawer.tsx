@@ -67,6 +67,17 @@ export function AdminClientDrawer({ company, onClose, onUpdated }: Props) {
   const daysLeft = company.subscription_end_date ? Math.ceil((new Date(company.subscription_end_date).getTime() - Date.now()) / 86400000) : null
   const renewing = tier === currentTier && currentTier !== 'free'
 
+  // Auto-renew is only a switch for now: no payment method is connected, so nothing is charged yet.
+  const toggleAutoRenew = async () => {
+    setSaving(true)
+    const next = !company.auto_renew
+    const { data: updated, error } = await supabase.from('companies').update({ auto_renew: next }).eq('id', company.id).select('id')
+    setSaving(false)
+    if (error || (updated?.length ?? 0) === 0) { setFeedback('تعذر تغيير التجديد التلقائي.'); return }
+    await writeAudit(next ? 'auto_renew_on' : 'auto_renew_off', 'company', company.id, { auto_renew: !next }, { auto_renew: next })
+    onUpdated()
+  }
+
   const applyTier = async () => {
     if (tier === currentTier && currentTier === 'free') return
     setSaving(true)
@@ -239,6 +250,15 @@ export function AdminClientDrawer({ company, onClose, onUpdated }: Props) {
                 style={{ background: tier === 'free' ? '#DC2626' : 'linear-gradient(135deg, #0EA5E9, #4F6EF7)' }}>
                 {saving ? 'جارٍ التطبيق...' : tier === currentTier ? (renewing ? `تجديد ${tierLabel(tier)}` : 'اختر باقة مختلفة') : `${tierDirection} إلى ${tierLabel(tier)}`}
               </button>
+              {currentTier !== 'free' && (
+                <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 text-xs text-slate-600 font-tajawal">
+                  <span>
+                    <strong className="block text-sm font-bold text-slate-900 font-cairo">التجديد التلقائي</strong>
+                    الخصم الشهري التلقائي غير مربوط بطريقة دفع بعد، فالتفعيل هنا لا يسحب شيئًا الآن.
+                  </span>
+                  <input type="checkbox" checked={!!company.auto_renew} onChange={toggleAutoRenew} disabled={saving} className="h-5 w-5 shrink-0" aria-label="التجديد التلقائي" />
+                </label>
+              )}
             </section>
 
             <section className="rounded-3xl p-5" style={{ background: 'linear-gradient(135deg, #F8FBFF, #FFFFFF)', border: '1px solid #E2E8F0' }}>
