@@ -223,7 +223,7 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
         setSubscriptionEndDate(company?.subscription_end_date || null)
         setUsageCycleStart(company?.monthly_usage_cycle_start || null)
         setUsageCycleEnd(company?.monthly_usage_cycle_end || null)
-        const subscribed = Boolean(company && company.status !== 'trial' && company.subscription_status === 'active' && company.subscription_start_date && company.subscription_end_date)
+        const subscribed = Boolean(company && company.status !== 'trial' && company.subscription_status === 'active' && company.subscription_start_date && company.subscription_end_date && company.subscription_end_date >= new Date().toISOString().slice(0, 10))
         setIsSubscribed(subscribed)
         setPlanTier(String((company as { plan_tier?: string } | null)?.plan_tier || 'free'))
         if (userRow?.full_name) setUserName(userRow.full_name)

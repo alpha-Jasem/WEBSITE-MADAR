@@ -40,3 +40,31 @@ begin
   return new;
 end;
 $$;
+
+-- A plan runs from its start date to its end date. If the end date passes without a renewal, the company goes back to the Free plan.
+create or replace function public.expire_company_plans()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare n integer;
+begin
+  update public.companies
+     set plan_tier = 'free', status = 'trial', subscription_status = 'expired', updated_at = now()
+   where plan_tier <> 'free'
+     and subscription_end_date is not null
+     and subscription_end_date < current_date;
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke all on function public.expire_company_plans() from public, anon, authenticated;
+
+-- Every night, a little after midnight Saudi time, when pg_cron is available.
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('expire-company-plans', '10 21 * * *', 'select public.expire_company_plans()');
+  end if;
+end $$;

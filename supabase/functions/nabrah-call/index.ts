@@ -26,12 +26,12 @@ async function nabrah(path: string, key: string, body: unknown) {
   return text ? JSON.parse(text) : null
 }
 
-// A company may use paid features (calls) only with an active subscription: not a trial, status active, with start and end dates.
+// A company may use paid features (calls) only with an active subscription: not a trial, status active, with start and end dates, and not past the end date.
 // This is the same rule the dashboard uses to show the Free plan.
 async function isSubscribed(db: ReturnType<typeof createClient>, companyId: string | null): Promise<boolean> {
   if (!companyId) return false
   const { data } = await db.from('companies').select('status, subscription_status, subscription_start_date, subscription_end_date').eq('id', companyId).maybeSingle()
-  return Boolean(data && data.status !== 'trial' && data.subscription_status === 'active' && data.subscription_start_date && data.subscription_end_date)
+  return Boolean(data && data.status !== 'trial' && data.subscription_status === 'active' && data.subscription_start_date && data.subscription_end_date && data.subscription_end_date >= new Date().toISOString().slice(0, 10))
 }
 
 Deno.serve(async (req) => {

@@ -64,24 +64,28 @@ export function AdminClientDrawer({ company, onClose, onUpdated }: Props) {
   const [tier, setTier] = useState<PlanTier>(currentTier)
   const [months, setMonths] = useState(1)
   const tierDirection = tierRank(tier) > tierRank(currentTier) ? 'ترقية' : tierRank(tier) < tierRank(currentTier) ? 'تخفيض' : ''
+  const daysLeft = company.subscription_end_date ? Math.ceil((new Date(company.subscription_end_date).getTime() - Date.now()) / 86400000) : null
+  const renewing = tier === currentTier && currentTier !== 'free'
 
   const applyTier = async () => {
-    if (tier === currentTier) return
+    if (tier === currentTier && currentTier === 'free') return
     setSaving(true)
     const today = new Date()
-    const end = new Date(today)
+    // Renewing the same plan adds months after the current end date (or from today when it already ended).
+    const from = renewing && company.subscription_end_date && new Date(company.subscription_end_date) > today ? new Date(company.subscription_end_date) : today
+    const end = new Date(from)
     end.setMonth(end.getMonth() + months)
     const iso = (d: Date) => d.toISOString().slice(0, 10)
     const patch: Record<string, unknown> = tier === 'free'
       ? { plan_tier: 'free', status: 'trial', subscription_status: 'inactive', subscription_start_date: null, subscription_end_date: null }
-      : { plan_tier: tier, status: 'active', subscription_status: 'active', subscription_start_date: iso(today), subscription_end_date: iso(end) }
+      : { plan_tier: tier, status: 'active', subscription_status: 'active', subscription_start_date: renewing && company.subscription_start_date ? company.subscription_start_date : iso(today), subscription_end_date: iso(end) }
     const { data: updated, error } = await supabase.from('companies').update(patch).eq('id', company.id).select('id')
     setSaving(false)
     if (error || (updated?.length ?? 0) === 0) { setFeedback('تعذر تغيير الباقة.'); return }
-    await writeAudit(tierDirection === 'ترقية' ? 'plan_upgraded' : 'plan_downgraded', 'company', company.id,
+    await writeAudit(renewing ? 'plan_renewed' : tierDirection === 'ترقية' ? 'plan_upgraded' : 'plan_downgraded', 'company', company.id,
       { plan_tier: currentTier, subscription_end_date: company.subscription_end_date ?? null },
       { plan_tier: tier, subscription_end_date: patch.subscription_end_date ?? null })
-    setFeedback(tier === 'free' ? 'الحساب صار على الباقة المجانية: لا يقدر يتصل بالوكلاء.' : `تم ${tierDirection || 'تحديث'} الباقة إلى ${tierLabel(tier)} لمدة ${months} ${months === 1 ? 'شهر' : 'أشهر'}.`)
+    setFeedback(tier === 'free' ? 'الحساب صار على الباقة المجانية: لا يقدر يتصل بالوكلاء.' : `تم ${renewing ? 'تجديد' : tierDirection || 'تحديث'} الباقة ${renewing ? '' : 'إلى '}${tierLabel(tier)} ${renewing ? 'مدة' : 'لمدة'} ${months} ${months === 1 ? 'شهر' : 'أشهر'}.`)
     setTimeout(() => setFeedback(''), 4000)
     onUpdated()
   }
@@ -210,7 +214,7 @@ export function AdminClientDrawer({ company, onClose, onUpdated }: Props) {
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 font-cairo">الحالي: {tierLabel(currentTier)}</span>
               </div>
               <p className="mb-3 text-xs text-slate-500 font-tajawal">
-                {company.subscription_end_date ? `ينتهي الاشتراك في ${company.subscription_end_date}.` : 'بدون اشتراك: الحساب المجاني لا يقدر يتصل بالوكلاء.'} الترقية والتخفيض من الإدارة فقط.
+                {company.subscription_end_date ? `ينتهي الاشتراك في ${company.subscription_end_date}${daysLeft !== null ? (daysLeft >= 0 ? ` (باقي ${daysLeft} يوم)` : ' (انتهى)') : ''}. إذا لم يُجدَّد قبل هذا التاريخ ترجع الباقة تلقائيًا إلى المجانية.` : 'بدون اشتراك: الحساب المجاني لا يقدر يتصل بالوكلاء.'} الترقية والتخفيض والتجديد من الإدارة فقط.
               </p>
               <div className="grid grid-cols-5 gap-2">
                 {PLAN_TIERS.map((t) => (
@@ -222,7 +226,7 @@ export function AdminClientDrawer({ company, onClose, onUpdated }: Props) {
                   </button>
                 ))}
               </div>
-              {tier !== 'free' && tier !== currentTier && (
+              {tier !== 'free' && (tier !== currentTier || renewing) && (
                 <label className="mt-3 flex items-center gap-3 text-xs text-slate-600 font-tajawal">
                   مدة الاشتراك
                   <select value={months} onChange={(e) => setMonths(Number(e.target.value))} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800">
@@ -230,10 +234,10 @@ export function AdminClientDrawer({ company, onClose, onUpdated }: Props) {
                   </select>
                 </label>
               )}
-              <button type="button" onClick={applyTier} disabled={saving || tier === currentTier}
+              <button type="button" onClick={applyTier} disabled={saving || (tier === currentTier && currentTier === 'free')}
                 className="mt-3 w-full rounded-2xl px-4 py-3 text-sm font-bold text-white font-cairo disabled:opacity-50"
                 style={{ background: tier === 'free' ? '#DC2626' : 'linear-gradient(135deg, #0EA5E9, #4F6EF7)' }}>
-                {saving ? 'جارٍ التطبيق...' : tier === currentTier ? 'اختر باقة مختلفة' : `${tierDirection} إلى ${tierLabel(tier)}`}
+                {saving ? 'جارٍ التطبيق...' : tier === currentTier ? (renewing ? `تجديد ${tierLabel(tier)}` : 'اختر باقة مختلفة') : `${tierDirection} إلى ${tierLabel(tier)}`}
               </button>
             </section>
 
