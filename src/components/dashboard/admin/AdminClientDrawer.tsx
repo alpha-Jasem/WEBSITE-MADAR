@@ -18,6 +18,7 @@ import { logAudit } from '../../../lib/auditLog'
 import { writeAudit } from '../../../lib/deals'
 import { AdminModulesSection } from './AdminModulesSection'
 import { BUSINESS_TYPE_LABELS } from '../../../dashboard/modules'
+import { PLAN_TIERS, tierLabel, tierRank, type PlanTier } from '../../../lib/planTiers'
 import type { Company, CompanyStatus, Plan } from '../../../types'
 
 const PLAN_CONFIG: Record<Plan, { label: string; color: string; limit: number; price: string }> = {
@@ -57,6 +58,33 @@ export function AdminClientDrawer({ company, onClose, onUpdated }: Props) {
   const [feedback, setFeedback] = useState('')
   const [activePlan, setActivePlan] = useState<Plan>(company.plan)
   const [activePackageType, setActivePackageType] = useState<string>(company.package_type || 'whatsapp')
+
+  // The subscription: free means nothing is included; a paid plan runs for the chosen months from today.
+  const currentTier = (company.plan_tier || 'free') as PlanTier
+  const [tier, setTier] = useState<PlanTier>(currentTier)
+  const [months, setMonths] = useState(1)
+  const tierDirection = tierRank(tier) > tierRank(currentTier) ? 'ترقية' : tierRank(tier) < tierRank(currentTier) ? 'تخفيض' : ''
+
+  const applyTier = async () => {
+    if (tier === currentTier) return
+    setSaving(true)
+    const today = new Date()
+    const end = new Date(today)
+    end.setMonth(end.getMonth() + months)
+    const iso = (d: Date) => d.toISOString().slice(0, 10)
+    const patch: Record<string, unknown> = tier === 'free'
+      ? { plan_tier: 'free', status: 'trial', subscription_status: 'inactive', subscription_start_date: null, subscription_end_date: null }
+      : { plan_tier: tier, status: 'active', subscription_status: 'active', subscription_start_date: iso(today), subscription_end_date: iso(end) }
+    const { data: updated, error } = await supabase.from('companies').update(patch).eq('id', company.id).select('id')
+    setSaving(false)
+    if (error || (updated?.length ?? 0) === 0) { setFeedback('تعذر تغيير الباقة.'); return }
+    await writeAudit(tierDirection === 'ترقية' ? 'plan_upgraded' : 'plan_downgraded', 'company', company.id,
+      { plan_tier: currentTier, subscription_end_date: company.subscription_end_date ?? null },
+      { plan_tier: tier, subscription_end_date: patch.subscription_end_date ?? null })
+    setFeedback(tier === 'free' ? 'الحساب صار على الباقة المجانية: لا يقدر يتصل بالوكلاء.' : `تم ${tierDirection || 'تحديث'} الباقة إلى ${tierLabel(tier)} لمدة ${months} ${months === 1 ? 'شهر' : 'أشهر'}.`)
+    setTimeout(() => setFeedback(''), 4000)
+    onUpdated()
+  }
 
   const plan = PLAN_CONFIG[company.plan]
   const messageLimit = company.message_limit || plan.limit
@@ -173,6 +201,42 @@ export function AdminClientDrawer({ company, onClose, onUpdated }: Props) {
                 {company.is_demo === false ? 'تحويل إلى تجريبي' : 'تحويل إلى حقيقي'}
               </button>
             </section>
+            <section className="rounded-3xl bg-white p-5" style={{ border: '1px solid #E2E8F0' }}>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CreditCard size={16} className="text-blue-600" />
+                  <h3 className="text-sm font-bold text-slate-900 font-cairo">الاشتراك</h3>
+                </div>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 font-cairo">الحالي: {tierLabel(currentTier)}</span>
+              </div>
+              <p className="mb-3 text-xs text-slate-500 font-tajawal">
+                {company.subscription_end_date ? `ينتهي الاشتراك في ${company.subscription_end_date}.` : 'بدون اشتراك: الحساب المجاني لا يقدر يتصل بالوكلاء.'} الترقية والتخفيض من الإدارة فقط.
+              </p>
+              <div className="grid grid-cols-5 gap-2">
+                {PLAN_TIERS.map((t) => (
+                  <button key={t.id} type="button" onClick={() => setTier(t.id)} aria-pressed={tier === t.id}
+                    className="rounded-2xl p-2 text-center transition-all"
+                    style={{ border: `1px solid ${tier === t.id ? '#4F6EF7' : '#E2E8F0'}`, background: tier === t.id ? '#4F6EF712' : '#FFFFFF' }}>
+                    <strong className="block text-xs font-black font-cairo text-slate-900">{t.label}</strong>
+                    <span className="mt-1 block text-[10px] text-slate-500 font-tajawal">{t.monthly === null ? 'مخصص' : t.monthly === 0 ? '0' : t.monthly.toLocaleString('en-US')}</span>
+                  </button>
+                ))}
+              </div>
+              {tier !== 'free' && tier !== currentTier && (
+                <label className="mt-3 flex items-center gap-3 text-xs text-slate-600 font-tajawal">
+                  مدة الاشتراك
+                  <select value={months} onChange={(e) => setMonths(Number(e.target.value))} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800">
+                    <option value={1}>شهر</option><option value={3}>3 أشهر</option><option value={6}>6 أشهر</option><option value={12}>سنة</option>
+                  </select>
+                </label>
+              )}
+              <button type="button" onClick={applyTier} disabled={saving || tier === currentTier}
+                className="mt-3 w-full rounded-2xl px-4 py-3 text-sm font-bold text-white font-cairo disabled:opacity-50"
+                style={{ background: tier === 'free' ? '#DC2626' : 'linear-gradient(135deg, #0EA5E9, #4F6EF7)' }}>
+                {saving ? 'جارٍ التطبيق...' : tier === currentTier ? 'اختر باقة مختلفة' : `${tierDirection} إلى ${tierLabel(tier)}`}
+              </button>
+            </section>
+
             <section className="rounded-3xl p-5" style={{ background: 'linear-gradient(135deg, #F8FBFF, #FFFFFF)', border: '1px solid #E2E8F0' }}>
               <div className="grid grid-cols-2 gap-3">
                 <Info label="النشاط" value={BUSINESS_TYPE_LABELS[company.business_type ?? 'other'] || 'أخرى'} />
