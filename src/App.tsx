@@ -10,8 +10,6 @@ import { SitePreview } from './pages/SitePreview'
 import { ForgotPassword } from './pages/ForgotPassword'
 import { ResetPassword } from './pages/ResetPassword'
 import { AuthCallback } from './pages/AuthCallback'
-import { Privacy } from './pages/Privacy'
-import { Terms } from './pages/Terms'
 import { NotFound } from './pages/NotFound'
 // Note: WorkspaceProvider wraps only /dashboard/* routes (protected)
 
@@ -305,8 +303,6 @@ function App() {
             />
             <Route path="/marketer" element={<ProtectedRoute requiredRole="marketer"><MarketerPortal /></ProtectedRoute>} />
             <Route path="/client/*" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/privacy" element={<Privacy />} />
-            <Route path="/terms" element={<Terms />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
