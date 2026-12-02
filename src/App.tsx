@@ -39,7 +39,9 @@ if (typeof window !== 'undefined') {
 
 const MarketerPortal    = lazy(() => import('./pages/MarketerPortal'))
 // /jasem opens the owner's own admin layout (the flag lasts for this tab); /admin is Faisal's console
-const OwnerEntry = () => { try { sessionStorage.setItem('madar_admin_owner', '1') } catch { /* storage unavailable */ } return <Navigate to="/admin" replace /> }
+const OwnerEntry = () => { try { sessionStorage.removeItem('madar_admin_faisal') } catch { /* storage unavailable */ } return <Navigate to="/admin" replace /> }
+// /faisal opens Faisal's console (the flag lasts for this tab); /admin is the owner's layout
+const FaisalEntry = () => { try { sessionStorage.setItem('madar_admin_faisal', '1') } catch { /* storage unavailable */ } return <Navigate to="/admin" replace /> }
 const AdminDashboard    = lazy(() => import('./pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })))
 
 // ClinicOS
@@ -293,6 +295,7 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/jasem" element={<ProtectedRoute requiredRole="admin"><OwnerEntry /></ProtectedRoute>} />
+            <Route path="/faisal" element={<ProtectedRoute requiredRole="admin"><FaisalEntry /></ProtectedRoute>} />
             <Route
               path="/admin/*"
               element={

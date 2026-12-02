@@ -40,8 +40,8 @@ const SECTIONS: Section[] = [
     tabs: [{ label: 'الإعدادات', to: '/admin/settings' }, { label: 'API والتكاملات', to: '/admin/api' }, { label: 'مركز المطوّر', to: '/admin/developer' }] },
 ]
 
-// The admin is Faisal's developer console, mounted full-screen at /admin. The owner's own sidebar layout opens at /jasem (a per-tab flag).
-const OWNER_KEY = 'madar_admin_owner'
+// /admin is the owner's sidebar layout. Faisal's developer console opens from the "لوحة فيصل" button or at /faisal (a per-tab flag).
+const FAISAL_KEY = 'madar_admin_faisal'
 const MOBILE_TABS = ['command', 'sales', 'ai', 'finance']
 const ALL_PAGES: { label: string; to: string; hint: string }[] = [
   { label: 'مركز القيادة', to: '/admin', hint: 'ملخص يومك' },
@@ -67,8 +67,8 @@ function Shell({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState('')
   const [theme, setTheme] = useState<Theme>(readTheme)
 
-  const [owner, setOwner] = useState(() => { try { return sessionStorage.getItem(OWNER_KEY) === '1' } catch { return false } })
-  const toFaisal = () => { try { sessionStorage.removeItem(OWNER_KEY) } catch { /* storage unavailable */ } setOwner(false); navigate('/admin') }
+  const [owner, setOwner] = useState(() => { try { return sessionStorage.getItem(FAISAL_KEY) !== '1' } catch { return true } })
+  const toFaisal = () => { try { sessionStorage.setItem(FAISAL_KEY, '1') } catch { /* storage unavailable */ } setOwner(false); navigate('/admin') }
   const section = SECTIONS.find(s => isIn(s, location.pathname)) ?? SECTIONS[0]
   const badges: Record<string, number> = { sales: pulse.due.length + pulse.meetingsToday.length }
 
