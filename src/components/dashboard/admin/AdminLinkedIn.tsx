@@ -37,6 +37,23 @@ const CITIES = [
 ]
 const COUNTS = [100, 200, 300]
 
+const STEPS = ['أبحث في لينكدين عن أصحاب القرار…', 'أستخرج الإيميلات…', 'أبحث عن أرقام الشركات…', 'أرتّب النتائج…']
+
+const ANIM = `
+.ol .lk-load{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px;border:1px dashed var(--line-2,#5a4a36);border-radius:14px}
+.ol .lk-orbit{position:relative;width:46px;height:46px;animation:lk-spin 2.4s linear infinite}
+.ol .lk-orbit i{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--ink,#f3ebdf);top:0;left:50%;margin-left:-5px;transform-origin:5px 23px}
+.ol .lk-orbit i:nth-child(2){transform:rotate(120deg);opacity:.65}
+.ol .lk-orbit i:nth-child(3){transform:rotate(240deg);opacity:.35}
+.ol .lk-bar{width:100%;height:5px;border-radius:99px;background:var(--line,#3b3125);overflow:hidden}
+.ol .lk-bar b{display:block;width:40%;height:100%;border-radius:99px;background:var(--ink,#f3ebdf);animation:lk-slide 1.6s ease-in-out infinite}
+.ol .lk-step{font-weight:600;animation:lk-fade 1s ease-in-out infinite alternate}
+@keyframes lk-spin{to{transform:rotate(360deg)}}
+@keyframes lk-slide{0%{transform:translateX(150%)}100%{transform:translateX(-250%)}}
+@keyframes lk-fade{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ol .lk-orbit,.ol .lk-bar b,.ol .lk-step{animation:none}}
+`
+
 function exportCsv(rows: Contact[]) {
   const head = ['الاسم', 'المنصب', 'الشركة', 'المدينة', 'الإيميل', 'الجوال', 'لينكدين', 'الحالة']
   const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
@@ -67,6 +84,13 @@ export const AdminLinkedIn = () => {
     setContacts((data ?? []) as Contact[])
     setLoading(false)
   }, [])
+
+  const [stepIdx, setStepIdx] = useState(0)
+  useEffect(() => {
+    if (!fetching) { setStepIdx(0); return }
+    const t = window.setInterval(() => setStepIdx(i => Math.min(i + 1, STEPS.length - 1)), 45000)
+    return () => window.clearInterval(t)
+  }, [fetching])
 
   useEffect(() => { load() }, [load])
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current) }, [])
@@ -126,7 +150,7 @@ export const AdminLinkedIn = () => {
 
   return (
     <div className="ol" dir="rtl">
-      <style>{CSS}</style>
+      <style>{CSS + ANIM}</style>
       <header className="hd">
         <div>
           <h1>LinkedIn · أصحاب القرار</h1>
@@ -148,7 +172,14 @@ export const AdminLinkedIn = () => {
             <div className="seg">{COUNTS.map(c => <button key={c} aria-pressed={count === c} onClick={() => setCount(c)} disabled={fetching}>{c}</button>)}</div></div>
         </div>
         <button className="go" onClick={fetchPeople} disabled={fetching || !query.trim()}>{fetching ? 'جارٍ الجلب…' : `جيب ${count} شخص`}</button>
-        {fetching && <div className="note">يأخذ من ٣ إلى ١٠ دقائق (بحث ثم إيميلات ثم أرقام). تقدر تغلق الصفحة وترجع.</div>}
+        {fetching && (
+          <div className="lk-load" role="status" aria-live="polite">
+            <div className="lk-orbit"><i /><i /><i /></div>
+            <div className="lk-bar"><b /></div>
+            <div className="lk-step">{STEPS[stepIdx]}</div>
+            <div className="note">يأخذ من ٣ إلى ١٠ دقائق. تقدر تغلق الصفحة وترجع.</div>
+          </div>
+        )}
         {message && <div className={message.ok ? 'msg-ok' : 'note'} style={message.ok ? undefined : { color: '#e0705f' }}>{message.text}</div>}
         <div className="note">الإيميل من LinkedIn. الرقم رقم الشركة من خرائط قوقل، وما كل شخص له رقم.</div>
       </aside>
