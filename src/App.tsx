@@ -126,8 +126,9 @@ const DashboardV2EmailInbox        = lazy(() => import('./dashboard/pages/InboxC
 
 /** Home: the insights overview for companies with voice agents, the workspace page for the others. */
 function DashboardHome() {
-  const { canOpen } = useWorkspace()
-  return canOpen('voice') ? <SubscriptionGate title="الرؤى"><DashboardV2InsightsOverview /></SubscriptionGate> : <DashboardV2Home />
+  const { canOpen, isSubscribed, isDemo } = useWorkspace()
+  // A free account lands on the plain workspace page; the insights need a plan.
+  return canOpen('voice') && (isSubscribed || isDemo) ? <DashboardV2InsightsOverview /> : <DashboardV2Home />
 }
 
 // The dashboard is mounted twice — once for real tenants and once for the
