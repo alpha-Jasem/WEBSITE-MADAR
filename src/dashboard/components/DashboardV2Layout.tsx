@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
 import { DURATION_MEDIUM, EASE_OUT } from './motionTokens'
 import {
-  LayoutDashboard, CalendarDays, Users, MessageSquare, Star, Camera, Mail, Headset, Clapperboard,
+  LayoutDashboard, CalendarDays, Users, MessageSquare, Star, Camera, Mail, Headset, Inbox,
   Wallet, BellRing, Settings, AlertTriangle, Plus, Ticket,
   ClipboardList, BookOpen, MoreHorizontal, X, Wrench, Sparkles, Contact, Bot, Plug, Send, ShoppingBag, UsersRound, Zap, Layers, Megaphone, WandSparkles, FileInput, Radio, ChevronDown, Check, AudioLines, Globe, ListChecks, PhoneIncoming, PhoneOutgoing, Mic, Code2,
 } from 'lucide-react'
@@ -47,11 +47,11 @@ interface NavItem {
 
 /** The four areas of the platform, switched at the top of the sidebar. */
 type Section = 'agents' | 'cx' | 'studio' | 'dev'
-const SECTIONS: { id: Section; label: string; short: string; icon: ReactNode }[] = [
-  { id: 'agents', label: 'الوكلاء', short: 'الوكلاء', icon: <Bot size={16} /> },
-  { id: 'cx', label: 'تجربة العملاء', short: 'العملاء', icon: <Headset size={16} /> },
-  { id: 'studio', label: 'الاستوديو', short: 'الاستوديو', icon: <Clapperboard size={16} /> },
-  { id: 'dev', label: 'المطورون', short: 'المطورون', icon: <Code2 size={16} /> },
+const SECTIONS: { id: Section; label: string; icon: ReactNode }[] = [
+  { id: 'agents', label: 'الوكلاء', icon: <Bot size={20} /> },
+  { id: 'studio', label: 'الاستوديو', icon: <AudioLines size={20} /> },
+  { id: 'cx', label: 'تجربة العملاء', icon: <Inbox size={20} /> },
+  { id: 'dev', label: 'المطورون', icon: <Code2 size={20} /> },
 ]
 
 function readStored(key: string) {
@@ -87,17 +87,17 @@ export const SHELL_CSS = `
   .dv2-logo { display: flex; align-items: center; gap: 9px; padding: 2px 8px 12px; font-family: var(--font-display);
     font-weight: 600; font-size: 15px; color: var(--ink); }
   .dv2-logo img { width: 24px; height: 24px; object-fit: contain; flex: none; }
-  /* area switch: agents / customer experience / studio / developers */
-  .dv2-areas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; margin: 8px 0 12px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 11px; }
-  .dv2-areas button { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; cursor: pointer;
-    padding: 7px 2px 6px; border-radius: 8px; color: var(--dim); font: 500 10.5px/1.2 var(--font-body); min-width: 0; }
-  .dv2-areas button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dv2-areas button:hover { color: var(--ink); }
-  .dv2-areas button[aria-selected="true"] { background: var(--nav-active-bg, var(--raise)); color: var(--ink); }
-  .dv2-areas button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-  .dv2-areas.is-col { grid-auto-flow: row; }
-  .dv2-areas.is-col button { padding: 8px 0; }
+  /* area rail: a narrow dark column at the screen's edge, one icon per area */
+  .dv2-rail { flex: none; width: 64px; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 14px 0; background: #0B0B0B; border-inline-end: 1px solid #1E1E1E; box-sizing: border-box; }
+  .dv2-rail-logo { width: 28px; height: 28px; object-fit: contain; margin-bottom: 14px; }
+  .dv2-rail button { width: 46px; height: 46px; display: grid; place-items: center; border: 0; border-radius: 13px; background: none;
+    color: #9A9A9A; cursor: pointer; transition: background 150ms, color 150ms; }
+  .dv2-rail button svg { width: 20px; height: 20px; }
+  .dv2-rail button:hover { color: #F4F4F4; background: rgba(255,255,255,.06); }
+  .dv2-rail button[aria-current="true"] { background: #2A2A2A; color: #F4F4F4; }
+  .dv2-rail button:focus-visible { outline: 2px solid #F4F4F4; outline-offset: 2px; }
+  .dv2-rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
   .dv2-side.is-collapsed .dv2-logo { justify-content: center; padding-inline: 0; }
   .dv2-ws { position: relative; margin: 0 0 10px; flex: none; }
   .dv2-ws-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; text-align: start; }
@@ -132,7 +132,8 @@ export const SHELL_CSS = `
     font-weight: 500; font-size: 13.5px; border: 0; background: none; text-align: start; width: 100%; cursor: pointer; position: relative; flex: none; }
   .dv2-nav svg { flex: none; width: 16px; height: 16px; }
   .dv2-nav:hover { background: var(--hover-bg); color: var(--ink); }
-  .dv2-nav.is-active { background: var(--nav-active-bg); color: var(--ink); }
+  .dv2-nav.is-active { background: var(--ink); color: var(--side, #121212); font-weight: 500; }
+  .dv2-nav.is-active .dv2-badge { background: var(--side, #121212); color: var(--ink); }
   .dv2-side.is-collapsed .dv2-nav { justify-content: center; padding: 0; }
   .dv2-badge { font-style: normal; font-size: 11px; background: var(--raise); color: var(--ink); border-radius: 999px; padding: 0 6px;
     font-weight: 500; min-width: 18px; text-align: center; line-height: 17px; font-variant-numeric: tabular-nums; border: 1px solid var(--line-2); box-sizing: border-box; }
@@ -163,7 +164,7 @@ export const SHELL_CSS = `
   .dv2-mobile-only { display: none !important; }
 
   @media (max-width: 900px) {
-    .dv2-side { display: none; }
+    .dv2-side, .dv2-rail { display: none; }
     .dv2-content { padding: 18px 16px calc(150px + env(safe-area-inset-bottom, 0px)); }
     .dv2-tabbar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; bottom: 0; inset-inline: 0; z-index: 1300;
       background: var(--tabbar-bg); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
@@ -456,24 +457,31 @@ export function DashboardV2Layout() {
     <ToastProvider>
       <style>{SHELL_CSS + TOPBAR_CSS}</style>
 
+      {/* The area rail at the screen's edge: agents, studio and customer experience at the top; help and developers at the bottom. */}
+      <nav className="dv2-rail" aria-label="أقسام المنصة">
+        <img className="dv2-rail-logo" src="/logo-orbit.png" alt="مدار" />
+        {sections.filter((s) => s.id !== 'dev').map((s) => (
+          <Tooltip key={s.id} label={s.label} side="bottom">
+            <button type="button" aria-label={s.label} aria-current={section === s.id ? 'true' : undefined} onClick={() => pickSection(s.id)}>{s.icon}</button>
+          </Tooltip>
+        ))}
+        <div className="dv2-rail-foot">
+          <Tooltip label="الدعم" side="top">
+            <button type="button" aria-label="الدعم" aria-current={path.startsWith(`${base}/help`) ? 'true' : undefined} onClick={() => navigate(`${base}/help`)}><Headset size={20} /></button>
+          </Tooltip>
+          {sections.some((s) => s.id === 'dev') && (
+            <Tooltip label="المطورون" side="top">
+              <button type="button" aria-label="المطورون" aria-current={section === 'dev' ? 'true' : undefined} onClick={() => pickSection('dev')}><Code2 size={20} /></button>
+            </Tooltip>
+          )}
+        </div>
+      </nav>
+
       <aside className={`dv2-side${collapsed ? ' is-collapsed' : ''}`} aria-label="القائمة الرئيسية">
         <div className="dv2-logo">
-          <img src="/logo-orbit.png" alt="" />
-          {!collapsed && <span dir="ltr">Madar software</span>}
+          {!collapsed && <span>{SECTIONS.find((s) => s.id === section)?.label}</span>}
         </div>
         {!collapsed && <WorkspaceSwitcher name={companyName} base={base} />}
-        {sections.length > 1 && (
-          <div className={`dv2-areas${collapsed ? ' is-col' : ''}`} role="tablist" aria-label="أقسام المنصة">
-            {sections.map((s) => {
-              const btn = (
-                <button key={s.id} type="button" role="tab" aria-selected={section === s.id} aria-label={s.label} onClick={() => pickSection(s.id)}>
-                  {s.icon}{!collapsed && <span>{s.short}</span>}
-                </button>
-              )
-              return collapsed ? <Tooltip key={s.id} label={s.label} side="bottom" style={{ display: 'flex', width: '100%' }}>{btn}</Tooltip> : btn
-            })}
-          </div>
-        )}
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1 }}>
           {NAV_GROUPS.map((group, gi) => {
             const folded = !!group.fold && !collapsed && !openFolds.has(group.title) && !group.items.some((it) => isActive(it.path))
