@@ -154,7 +154,7 @@ export const AdminLinkedIn = () => {
       <header className="hd">
         <div>
           <h1>LinkedIn · أصحاب القرار</h1>
-          <div className="sub">{contacts.length} شخص بإيميل · {phones} منهم برقم</div>
+          <div className="sub">{contacts.length} شخص · {contacts.filter(c => c.email).length} منهم بإيميل · {phones} برقم</div>
         </div>
       </header>
 
@@ -200,7 +200,7 @@ export const AdminLinkedIn = () => {
                   <tr key={c.id}>
                     <td><div className="nm">{c.full_name}</div><div className="cat">{c.job_title}</div></td>
                     <td>{c.company}{c.city ? <div className="cat">{c.city}</div> : null}</td>
-                    <td dir="ltr" style={{ textAlign: 'right' }}>{c.email}</td>
+                    <td dir="ltr" style={{ textAlign: 'right' }}>{c.email || '—'}</td>
                     <td dir="ltr" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{c.phone ? `+${c.phone}` : '—'}</td>
                     <td>
                       <select aria-label="الحالة" value={c.status} onChange={e => setStatus(c.id, e.target.value as Status)} style={{ width: 'auto' }}>
@@ -208,7 +208,7 @@ export const AdminLinkedIn = () => {
                       </select>
                     </td>
                     <td><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <a className="btn" href={'mailto:' + c.email}>✉ إيميل</a>
+                      {c.email && <a className="btn" href={'mailto:' + c.email}>✉ إيميل</a>}
                       {c.phone && <a className="btn call" href={'tel:+' + c.phone}>📞</a>}
                       {c.phone && c.is_mobile && <a className="btn wa" href={'https://wa.me/' + c.phone} target="_blank" rel="noreferrer">واتساب</a>}
                       {c.linkedin_url && <a className="btn" href={c.linkedin_url} target="_blank" rel="noreferrer">in</a>}
