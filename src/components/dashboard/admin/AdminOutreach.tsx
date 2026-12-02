@@ -194,7 +194,7 @@ function score(l: OutreachLead) {
   return (l.rating ?? 0) * Math.log10((l.reviews ?? 0) + 10) + (l.website ? 1 : 0) + (l.is_mobile ? 3 : 0)
 }
 
-const CSS = `
+export const CSS = `
 .ol{--paper:#1a150f;--card:#221b13;--card-2:#2a2218;--line:#3b3125;--line-2:#5a4a36;--ink:#f3ebdf;--ink-2:#d6c8b2;--ink-3:#a8977d;
   --fill:#2a2218;--fill-2:#30271c;--pop:#241d15;--cta:#f3ebdf;--cta-ink:#1a150f;--good:#5cc39a;--good-bg:rgba(92,195,154,.14);--gold:#e0a63a;--bad:#ff8a7a;
   --font:'Tajawal',system-ui,sans-serif;--head:'Tajawal',system-ui,sans-serif;
