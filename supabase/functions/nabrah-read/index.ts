@@ -9,6 +9,7 @@
 //   recording { call_id }       -> a short-lived link to the call's audio (null when it has none)
 //   call     { call_id }        -> one call: transcript, analysis, tool logs
 //   voice_insights { days, agent_id? } -> call insights (totals, statuses, daily, hourly) for your agents
+//   insights { kind: overview|agents|whatsapp, days, agent_id?, channel? } -> the insights pages, for your agents
 //   admin only: voices, contacts, conversations, tickets, ticket_counts, tools, analysis_groups,
 //               knowledge_bases, sip_inbound, sip_outbound, inbound_links, whatsapp_inboxes, ai_insights
 
@@ -84,6 +85,58 @@ function sumInsights(parts: any[]): any {
   out.hourly = merge(parts.map((p) => p?.hourly), (r) => String(r.hour)).sort((a, b) => Number(a.hour) - Number(b.hour))
   out.heatmap = merge(parts.map((p) => p?.heatmap), (r) => `${r.weekday}-${r.hour}`)
   out.unavailable = [...new Set(parts.flatMap((p) => p?.unavailable ?? []))]
+  return out
+}
+
+/** Adds several agents' overview or WhatsApp insights into one. Counts sum; lists merge on their key
+ *  (date, key, topic, template, inbox); averages are weighted by their own counts. Ticket counts are
+ *  taken as the largest part, since the platform may report them for the whole inbox rather than per agent. */
+// deno-lint-ignore no-explicit-any
+function sumParts(parts: any[]): any {
+  const listKey = (r: Record<string, unknown>) => String(r.date ?? r.key ?? r.topic ?? r.template_name ?? r.inbox_id ?? JSON.stringify(r))
+  const add = (a: unknown, b: unknown): unknown => {
+    if (a === undefined) return b
+    if (b === undefined) return a
+    if (typeof a === 'number' && typeof b === 'number') return a + b
+    if (typeof a === 'boolean' || typeof b === 'boolean') return !!a || !!b
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (a.every((x) => typeof x !== 'object')) return [...new Set([...a, ...b])]
+      const map = new Map<string, Record<string, unknown>>()
+      for (const r of [...a, ...b] as Record<string, unknown>[]) {
+        const k = listKey(r)
+        const cur = map.get(k)
+        if (!cur) { map.set(k, { ...r }); continue }
+        for (const [f, v] of Object.entries(r)) if (typeof v === 'number') cur[f] = (Number(cur[f]) || 0) + v
+      }
+      return [...map.values()]
+    }
+    if (a && b && typeof a === 'object' && typeof b === 'object') {
+      const out: Record<string, unknown> = { ...(a as Record<string, unknown>) }
+      for (const [k, v] of Object.entries(b as Record<string, unknown>)) out[k] = add(out[k], v)
+      return out
+    }
+    return a ?? b
+  }
+  // deno-lint-ignore no-explicit-any
+  let out: any = undefined
+  for (const p of parts) out = add(out, p)
+  if (!out) return out
+  // deno-lint-ignore no-explicit-any
+  const wavg = (get: (p: any) => number | undefined, weight: (p: any) => number) => {
+    const w = parts.reduce((s, p) => s + (weight(p) || 0), 0)
+    return w ? parts.reduce((s, p) => s + (Number(get(p)) || 0) * (weight(p) || 0), 0) / w : 0
+  }
+  if (out.analysis) out.analysis.quality_avg = wavg((p) => p?.analysis?.quality_avg, (p) => Number(p?.analysis?.quality_count) || 0)
+  if (out.first_response_agent) {
+    out.first_response_agent.median_seconds = wavg((p) => p?.first_response_agent?.median_seconds, (p) => Number(p?.first_response_agent?.count) || 0)
+    out.first_response_agent.p90_seconds = wavg((p) => p?.first_response_agent?.p90_seconds, (p) => Number(p?.first_response_agent?.count) || 0)
+  }
+  if (out.first_response_team) out.first_response_team.median_seconds = wavg((p) => p?.first_response_team?.median_seconds, (p) => Number(p?.first_response_team?.count) || 0)
+  if (out.tickets) for (const k of Object.keys(out.tickets)) out.tickets[k] = Math.max(...parts.map((p) => Number(p?.tickets?.[k]) || 0))
+  if (Array.isArray(out.trend)) out.trend.sort((x: { date: string }, y: { date: string }) => String(x.date).localeCompare(String(y.date)))
+  if (out.reasons?.items) out.reasons.items.sort((x: { count: number }, y: { count: number }) => y.count - x.count)
+  if (out.reasons && parts.length > 1) out.reasons.mode = parts[0]?.reasons?.mode
+  if (Array.isArray(out.knowledge_gaps)) out.knowledge_gaps.sort((x: { count: number }, y: { count: number }) => y.count - x.count)
   return out
 }
 
@@ -169,6 +222,35 @@ Deno.serve(async (req) => {
       if (ids.length === 0) return json({ empty: true })
       const parts = await Promise.all(ids.map((id) => fetchOne(id)))
       return json(sumInsights(parts))
+    }
+    if (op === 'insights') {
+      // The insights pages: overview, agents (one row per agent) or whatsapp, for a range of days.
+      // A company sees only its linked agents: agent rows are filtered, the other kinds are fetched per agent and added up.
+      const kind = String(body?.kind ?? '')
+      if (!['overview', 'agents', 'whatsapp'].includes(kind)) return json({ error: 'unknown kind' }, 400)
+      const days = Math.min(Math.max(Number(body?.days) || 30, 1), 366)
+      const end = new Date()
+      const start = new Date(end.getTime() - days * 86_400_000)
+      const range: Record<string, unknown> = { start: start.toISOString(), end: end.toISOString(), tz: 'Asia/Riyadh' }
+      const channel = String(body?.channel ?? '')
+      if (kind === 'overview' && ['all', 'voice', 'whatsapp'].includes(channel)) range.channel = channel
+      const one = String(body?.agent_id ?? '')
+      if (one && (!ID.test(one) || !mayUse(one))) return json({ error: 'not found' }, 404)
+      const post = (agent_id?: string) => nabrah(`/insights/${kind}`, key, { method: 'POST', body: JSON.stringify({ ...range, ...(agent_id ? { agent_id } : {}) }) })
+      if (kind === 'agents') {
+        const res = await post(one || undefined)
+        const rows = ((res?.agents ?? []) as { agent_id: string }[]).filter((r) => mayUse(String(r.agent_id)) && (!one || String(r.agent_id) === one))
+        return json({ ...res, agents: rows })
+      }
+      let ids: string[] | null = one ? [one] : null
+      if (!ids && companyId) {
+        const { data: links } = await db.from('agent_links').select('agent_id').eq('company_id', companyId).eq('provider', 'nabrah')
+        ids = (links ?? []).map((l: { agent_id: string }) => String(l.agent_id))
+      }
+      if (!ids) return json(await post())
+      if (ids.length === 0) return json({ empty: true })
+      const parts = await Promise.all(ids.map((id) => post(id)))
+      return json(sumParts(parts))
     }
     if (op === 'call') {
       const id = String(body?.call_id ?? '')

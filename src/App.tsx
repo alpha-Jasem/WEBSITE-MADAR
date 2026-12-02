@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Suspense, lazy, useEffect } from 'react'
 import { LanguageProvider } from './context/LanguageContext'
-import { WorkspaceProvider } from './context/WorkspaceContext'
+import { WorkspaceProvider, useWorkspace } from './context/WorkspaceContext'
 import { ProtectedRoute } from './components/shared/ProtectedRoute'
 import { ModuleRoute, PermissionRoute } from './dashboard/components/ModuleRoute'
 import { ErrorBoundary, reloadForFreshAssets } from './components/shared/ErrorBoundary'
@@ -74,8 +74,6 @@ const DashboardV2Settings      = lazy(() => import('./dashboard/pages/Settings')
 const DashboardV2Services      = lazy(() => import('./dashboard/pages/Services').then(m => ({ default: m.DashboardV2Services })))
 const DashboardV2AuditLog      = lazy(() => import('./dashboard/pages/AuditLog').then(m => ({ default: m.DashboardV2AuditLog })))
 const DashboardV2Tickets       = lazy(() => import('./dashboard/pages/Tickets').then(m => ({ default: m.DashboardV2Tickets })))
-const DashboardV2CallsAnalytics    = lazy(() => import('./dashboard/pages/CallsAnalytics').then(m => ({ default: m.DashboardV2CallsAnalytics })))
-const DashboardV2WhatsAppAnalytics = lazy(() => import('./dashboard/pages/WhatsAppAnalytics').then(m => ({ default: m.DashboardV2WhatsAppAnalytics })))
 const DashboardV2Agents            = lazy(() => import('./dashboard/pages/Agents').then(m => ({ default: m.DashboardV2Agents })))
 const DashboardV2AgentsList        = lazy(() => import('./dashboard/pages/AgentsStudio').then(m => ({ default: m.DashboardV2AgentsList })))
 const DashboardV2AgentEditor       = lazy(() => import('./dashboard/pages/AgentsStudio').then(m => ({ default: m.DashboardV2AgentEditor })))
@@ -116,6 +114,20 @@ const DashboardV2InboundServices   = lazy(() => import('./dashboard/pages/AgentC
 // Outbound: the numbers, with a «الحملات» button that opens the call campaigns in a side drawer.
 const DashboardV2OutboundServices  = lazy(() => Promise.all([import('./dashboard/pages/AgentConfigPages'), import('./dashboard/pages/VoicePlatformPages')]).then(([a, b]) => ({ default: () => <b.OutboundWithCampaigns renderServices={(extra) => <a.DashboardV2VoiceServices direction="outbound" headExtra={extra} />} /> })))
 const DashboardV2AgentAnalytics    = lazy(() => import('./dashboard/pages/AgentAnalytics').then(m => ({ default: m.DashboardV2AgentAnalytics })))
+// «الرؤى»: overview, agents, calls and WhatsApp tabs, and the AI insights page.
+const DashboardV2InsightsOverview  = lazy(() => import('./dashboard/pages/Insights').then(m => ({ default: m.DashboardV2InsightsOverview })))
+const DashboardV2InsightsAgents    = lazy(() => import('./dashboard/pages/Insights').then(m => ({ default: m.DashboardV2InsightsAgents })))
+const DashboardV2InsightsVoice     = lazy(() => import('./dashboard/pages/Insights').then(m => ({ default: m.DashboardV2InsightsVoice })))
+const DashboardV2InsightsWhatsApp  = lazy(() => import('./dashboard/pages/Insights').then(m => ({ default: m.DashboardV2InsightsWhatsApp })))
+const DashboardV2InsightsAI        = lazy(() => import('./dashboard/pages/Insights').then(m => ({ default: m.DashboardV2InsightsAI })))
+const DashboardV2Instagram         = lazy(() => import('./dashboard/pages/InboxChannels').then(m => ({ default: m.DashboardV2Instagram })))
+const DashboardV2EmailInbox        = lazy(() => import('./dashboard/pages/InboxChannels').then(m => ({ default: m.DashboardV2EmailInbox })))
+
+/** Home: the insights overview for companies with voice agents, the workspace page for the others. */
+function DashboardHome() {
+  const { canOpen } = useWorkspace()
+  return canOpen('voice') ? <DashboardV2InsightsOverview /> : <DashboardV2Home />
+}
 
 // The dashboard is mounted twice — once for real tenants and once for the
 // unauthenticated sales tour — and both render the identical tree. isDemo is
@@ -124,7 +136,15 @@ const DashboardV2AgentAnalytics    = lazy(() => import('./dashboard/pages/AgentA
 const dashboardChildRoutes = (
   <>
     {/* Pages tied to an industry module redirect home when the company doesn't have it. */}
-    <Route index element={<DashboardV2Home />} />
+    <Route index element={<DashboardHome />} />
+    <Route path="overview" element={<DashboardV2Home />} />
+    <Route path="insights" element={<ModuleRoute module="voice"><DashboardV2InsightsOverview /></ModuleRoute>} />
+    <Route path="insights/agents" element={<ModuleRoute module="voice"><DashboardV2InsightsAgents /></ModuleRoute>} />
+    <Route path="insights/voice" element={<ModuleRoute module="voice"><DashboardV2InsightsVoice /></ModuleRoute>} />
+    <Route path="insights/whatsapp" element={<ModuleRoute module="voice"><DashboardV2InsightsWhatsApp /></ModuleRoute>} />
+    <Route path="insights/ai" element={<ModuleRoute module="voice"><DashboardV2InsightsAI /></ModuleRoute>} />
+    <Route path="instagram" element={<ModuleRoute module="conversations"><DashboardV2Instagram /></ModuleRoute>} />
+    <Route path="email-inbox" element={<ModuleRoute module="conversations"><DashboardV2EmailInbox /></ModuleRoute>} />
     <Route path="bookings" element={<ModuleRoute module="bookings"><DashboardV2Bookings /></ModuleRoute>} />
     <Route path="patients" element={<ModuleRoute module="customers"><DashboardV2Customers /></ModuleRoute>} />
     <Route path="conversations" element={<ModuleRoute module="conversations"><DashboardV2Conversations /></ModuleRoute>} />
@@ -156,8 +176,9 @@ const dashboardChildRoutes = (
     <Route path="audit-log" element={<PermissionRoute permission="audit.view"><DashboardV2AuditLog /></PermissionRoute>} />
     <Route path="tickets" element={<ModuleRoute module="tickets"><DashboardV2Tickets /></ModuleRoute>} />
     <Route path="orders" element={<ModuleRoute module="orders"><DashboardV2Orders /></ModuleRoute>} />
-    <Route path="calls-analytics" element={<ModuleRoute module="voice"><DashboardV2CallsAnalytics /></ModuleRoute>} />
-    <Route path="whatsapp-analytics" element={<ModuleRoute module="conversations"><DashboardV2WhatsAppAnalytics /></ModuleRoute>} />
+    {/* The older analytics pages now live under «الرؤى». */}
+    <Route path="calls-analytics" element={<Navigate to="../insights/voice" replace />} />
+    <Route path="whatsapp-analytics" element={<Navigate to="../insights/whatsapp" replace />} />
     <Route path="agents" element={<PermissionRoute permission="agent.settings"><DashboardV2AgentsList /></PermissionRoute>} />
     <Route path="agents/:agentId/edit" element={<PermissionRoute permission="agent.settings"><DashboardV2AgentEditor /></PermissionRoute>} />
     <Route path="agents/new" element={<PermissionRoute permission="agent.settings"><DashboardV2AgentEditor /></PermissionRoute>} />

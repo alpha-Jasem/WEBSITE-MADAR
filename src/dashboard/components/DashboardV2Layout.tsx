@@ -4,9 +4,9 @@ import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
 import { DURATION_MEDIUM, EASE_OUT } from './motionTokens'
 import {
-  LayoutDashboard, CalendarDays, Users, MessageSquare, Star, BarChart3,
+  LayoutDashboard, CalendarDays, Users, MessageSquare, Star, Camera, Mail, Headset, Clapperboard,
   Wallet, BellRing, Settings, AlertTriangle, Plus, Ticket,
-  ClipboardList, BookOpen, MoreHorizontal, X, Wrench, Sparkles, Contact, Bot, Plug, Send, ShoppingBag, UsersRound, Zap, Layers, Megaphone, WandSparkles, FileInput, MessageCircle, Radio, ChevronDown, Check, AudioLines, Globe, ListChecks, PhoneIncoming, PhoneOutgoing, Mic, Code2,
+  ClipboardList, BookOpen, MoreHorizontal, X, Wrench, Sparkles, Contact, Bot, Plug, Send, ShoppingBag, UsersRound, Zap, Layers, Megaphone, WandSparkles, FileInput, Radio, ChevronDown, Check, AudioLines, Globe, ListChecks, PhoneIncoming, PhoneOutgoing, Mic, Code2,
 } from 'lucide-react'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { useSupportTickets } from '@/lib/dashboardQueries'
@@ -45,6 +45,15 @@ interface NavItem {
   perm?: string
 }
 
+/** The four areas of the platform, switched at the top of the sidebar. */
+type Section = 'agents' | 'cx' | 'studio' | 'dev'
+const SECTIONS: { id: Section; label: string; short: string; icon: ReactNode }[] = [
+  { id: 'agents', label: 'الوكلاء', short: 'الوكلاء', icon: <Bot size={16} /> },
+  { id: 'cx', label: 'تجربة العملاء', short: 'العملاء', icon: <Headset size={16} /> },
+  { id: 'studio', label: 'الاستوديو', short: 'الاستوديو', icon: <Clapperboard size={16} /> },
+  { id: 'dev', label: 'المطورون', short: 'المطورون', icon: <Code2 size={16} /> },
+]
+
 function readStored(key: string) {
   try { return localStorage.getItem(key) } catch { return null }
 }
@@ -78,6 +87,17 @@ export const SHELL_CSS = `
   .dv2-logo { display: flex; align-items: center; gap: 9px; padding: 2px 8px 12px; font-family: var(--font-display);
     font-weight: 600; font-size: 15px; color: var(--ink); }
   .dv2-logo img { width: 24px; height: 24px; object-fit: contain; flex: none; }
+  /* area switch: agents / customer experience / studio / developers */
+  .dv2-areas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; margin: 8px 0 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 11px; }
+  .dv2-areas button { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; cursor: pointer;
+    padding: 7px 2px 6px; border-radius: 8px; color: var(--dim); font: 500 10.5px/1.2 var(--font-body); min-width: 0; }
+  .dv2-areas button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dv2-areas button:hover { color: var(--ink); }
+  .dv2-areas button[aria-selected="true"] { background: var(--nav-active-bg, var(--raise)); color: var(--ink); }
+  .dv2-areas button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .dv2-areas.is-col { grid-auto-flow: row; }
+  .dv2-areas.is-col button { padding: 8px 0; }
   .dv2-side.is-collapsed .dv2-logo { justify-content: center; padding-inline: 0; }
   .dv2-ws { position: relative; margin: 0 0 10px; flex: none; }
   .dv2-ws-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; text-align: start; }
@@ -284,21 +304,31 @@ export function DashboardV2Layout() {
   }
 
   const base = isDemo ? '/demo-review' : '/dashboard'
-  // Few groups, named by what the owner is doing. Rarely used pages sit in folded groups (they open by themselves when one is active).
-  const ALL_NAV_GROUPS: { title: string; fold?: boolean; pin?: boolean; items: NavItem[] }[] = [
-    // Same grouping and order as the reference platform (workspace, build, interact, integrations);
-    // what Madar adds on top sits in the folded groups at the end.
-    { title: 'مساحات عملي', items: [
-      { label: 'مساحات عملي', short: 'المساحة', path: `${base}/workspaces`, icon: <Layers size={16} /> },
-    ] },
-    { title: 'مساحة العمل', items: [
+  // Same layout as the reference platform: a switch at the top of the sidebar between four areas
+  // (agents, customer experience, studio, developers), each with its own groups. The team and
+  // settings pages sit in a folded group at the bottom of every area.
+  const ALL_NAV_GROUPS: { title: string; section: Section | 'all'; fold?: boolean; items: NavItem[] }[] = [
+    { title: 'الرؤى', section: 'cx', items: [
       { label: 'نظرة عامة', short: 'الرئيسية', path: base, icon: <LayoutDashboard size={16} /> },
-      { label: 'تحليلات المكالمات', short: 'المكالمات', path: `${base}/calls-analytics`, icon: <BarChart3 size={16} />, module: 'voice' },
-      { label: 'تحليلات واتساب', short: 'واتساب', path: `${base}/whatsapp-analytics`, icon: <MessageCircle size={16} />, module: 'conversations' },
+      { label: 'رؤى الذكاء الاصطناعي', short: 'الرؤى', path: `${base}/insights/ai`, icon: <Sparkles size={16} />, module: 'voice' },
     ] },
-    { title: 'البناء', items: [
+    { title: 'المكالمات', section: 'cx', items: [
+      { label: 'خدمات الوارد', short: 'الوارد', path: `${base}/inbound-services`, icon: <PhoneIncoming size={16} />, module: 'voice', perm: 'integrations.manage' },
+      { label: 'خدمات الصادر', short: 'الصادر', path: `${base}/outbound-services`, icon: <PhoneOutgoing size={16} />, module: 'voice', perm: 'integrations.manage' },
+      { label: 'سجل المكالمات', short: 'المكالمات', path: `${base}/call-logs`, icon: <ClipboardList size={16} />, module: 'voice' },
+    ] },
+    { title: 'صندوق الوارد', section: 'cx', items: [
+      { label: 'الدردشة على الموقع', short: 'المحادثات', path: `${base}/conversations`, icon: <MessageSquare size={16} />, module: 'conversations' },
+      { label: 'واتساب', path: `${base}/whatsapp`, icon: <Send size={16} />, module: 'conversations', perm: 'conversations.view' },
+      { label: 'إنستغرام', path: `${base}/instagram`, icon: <Camera size={16} />, module: 'conversations' },
+      { label: 'صندوق البريد', short: 'البريد', path: `${base}/email-inbox`, icon: <Mail size={16} />, module: 'conversations' },
+    ] },
+    { title: '', section: 'cx', items: [
+      { label: 'التذاكر', path: `${base}/tickets`, icon: <Ticket size={16} />, badge: openTicketCount || undefined, module: 'tickets' },
+      { label: 'جهات الاتصال', short: 'العملاء', path: `${base}/patients`, icon: <Users size={16} />, module: 'customers' },
+    ] },
+    { title: 'البناء', section: 'agents', items: [
       { label: 'الوكلاء', path: `${base}/agents`, icon: <Bot size={16} />, perm: 'agent.settings' },
-      { label: 'الأصوات', path: `${base}/voices`, icon: <AudioLines size={16} />, module: 'voice' },
       { label: 'الأدوات', path: `${base}/tools`, icon: <Wrench size={16} />, module: 'voice', perm: 'agent.settings' },
       { label: 'قاعدة المعرفة', short: 'المعرفة', path: `${base}/knowledge-base`, icon: <BookOpen size={16} />, module: 'knowledge_base' },
       { label: 'مجموعات التحليل', short: 'التحليل', path: `${base}/analysis-groups`, icon: <ListChecks size={16} />, module: 'voice', perm: 'agent.settings' },
@@ -307,36 +337,45 @@ export function DashboardV2Layout() {
         ? { label: 'المتابعات', path: `${base}/followups`, icon: <BellRing size={16} />, perm: 'agent.settings' }
         : { label: 'المتابعات', path: `${base}/reminders`, icon: <BellRing size={16} />, module: 'reminders' },
     ] },
-    { title: 'القنوات', items: [
-      { label: 'خدمات الوارد', short: 'الوارد', path: `${base}/inbound-services`, icon: <PhoneIncoming size={16} />, module: 'voice', perm: 'integrations.manage' },
-      { label: 'خدمات الصادر', short: 'الصادر', path: `${base}/outbound-services`, icon: <PhoneOutgoing size={16} />, module: 'voice', perm: 'integrations.manage' },
-    ] },
-    { title: 'التفاعل', items: [
-      { label: 'جهات الاتصال', short: 'العملاء', path: `${base}/patients`, icon: <Users size={16} />, module: 'customers' },
-      { label: 'واتساب', path: `${base}/whatsapp`, icon: <Send size={16} />, module: 'conversations', perm: 'conversations.view' },
-      { label: 'الدردشة على الموقع', short: 'المحادثات', path: `${base}/conversations`, icon: <MessageSquare size={16} />, module: 'conversations' },
-      { label: 'سجل المكالمات', short: 'المكالمات', path: `${base}/call-logs`, icon: <ClipboardList size={16} />, module: 'voice' },
-      { label: 'التذاكر', path: `${base}/tickets`, icon: <Ticket size={16} />, badge: openTicketCount || undefined, module: 'tickets' },
-    ] },
-    { title: 'التكاملات', items: [
+    { title: 'التكاملات', section: 'agents', items: [
       { label: 'الإضافات', path: `${base}/plugins`, icon: <Globe size={16} />, perm: 'integrations.manage' },
     ] },
-    { title: '', pin: true, items: [
-      { label: 'المطورون', short: 'المطورون', path: `${base}/developers`, icon: <Code2 size={16} />, perm: 'integrations.manage' },
+    { title: 'الاستوديو', section: 'studio', items: [
+      { label: 'الأصوات', path: `${base}/voices`, icon: <AudioLines size={16} />, module: 'voice' },
     ] },
-    { title: 'الإعدادات', fold: true, items: [
+    { title: 'المطورون', section: 'dev', items: [
+      { label: 'واجهات المطور', short: 'المطورون', path: `${base}/developers`, icon: <Code2 size={16} />, perm: 'integrations.manage' },
+    ] },
+    { title: 'الإعدادات', section: 'all', fold: true, items: [
+      { label: 'مساحات عملي', short: 'المساحة', path: `${base}/workspaces`, icon: <Layers size={16} /> },
       { label: 'الفريق والصلاحيات', short: 'الفريق', path: `${base}/team`, icon: <UsersRound size={16} />, perm: 'team.manage' },
       { label: 'الإعدادات', path: `${base}/settings`, icon: <Settings size={16} /> },
     ] },
   ]
   // Drop items for modules this company doesn't have, then any group left empty.
-  const NAV_GROUPS = ALL_NAV_GROUPS
+  const VISIBLE_GROUPS = ALL_NAV_GROUPS
     .map((g) => ({ ...g, items: g.items.filter((it) => (!it.module || canOpen(it.module)) && (!it.perm || can(it.perm))) }))
     .filter((g) => g.items.length > 0)
-  const allItems = NAV_GROUPS.flatMap((g) => g.items)
+  const allItems = VISIBLE_GROUPS.flatMap((g) => g.items)
 
-  const isActive = (path: string) =>
-    path === base ? location.pathname === base || location.pathname === `${base}/` : location.pathname === path || location.pathname.startsWith(`${path}/`)
+  const path = location.pathname
+  const isActive = (p: string) => {
+    // «نظرة عامة» also covers the insights tabs (agents, calls, WhatsApp), but not the AI insights page.
+    if (p === base) return path === base || path === `${base}/` || (path.startsWith(`${base}/insights`) && !path.startsWith(`${base}/insights/ai`))
+    return path === p || path.startsWith(`${p}/`)
+  }
+  // The area shown: the one holding the open page, or the one last picked in the switch.
+  const sections = SECTIONS.filter((s) => VISIBLE_GROUPS.some((g) => g.section === s.id))
+  const pageSection = VISIBLE_GROUPS.find((g) => g.section !== 'all' && g.items.some((it) => isActive(it.path)))?.section as Section | undefined
+  const [pickedSection, setPickedSection] = useState<Section | null>(null)
+  useEffect(() => { setPickedSection(null) }, [path])
+  const section: Section = pickedSection ?? pageSection ?? 'cx'
+  const NAV_GROUPS = VISIBLE_GROUPS.filter((g) => g.section === section || g.section === 'all')
+  const pickSection = (s: Section) => {
+    const first = VISIBLE_GROUPS.find((g) => g.section === s)?.items[0]
+    if (first) navigate(first.path)
+    setPickedSection(s)
+  }
 
   // Phone tab bar: home, conversations, bookings (or customers when the company
   // has no bookings), knowledge base, then "more" with everything else. Slots for
@@ -347,7 +386,7 @@ export function DashboardV2Layout() {
     if (tabItems.length >= 4) break
     if (!tabItems.includes(it)) tabItems.push(it)
   }
-  const moreGroups = NAV_GROUPS
+  const moreGroups = VISIBLE_GROUPS
     .map((g) => ({ ...g, items: g.items.filter((it) => !tabItems.includes(it)) }))
     .filter((g) => g.items.length > 0)
   const moreActive = moreGroups.some((g) => g.items.some((it) => isActive(it.path)))
@@ -423,11 +462,23 @@ export function DashboardV2Layout() {
           {!collapsed && <span dir="ltr">Madar software</span>}
         </div>
         {!collapsed && <WorkspaceSwitcher name={companyName} base={base} />}
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          {NAV_GROUPS.filter((g) => !g.pin).map((group, gi) => {
+        {sections.length > 1 && (
+          <div className={`dv2-areas${collapsed ? ' is-col' : ''}`} role="tablist" aria-label="أقسام المنصة">
+            {sections.map((s) => {
+              const btn = (
+                <button key={s.id} type="button" role="tab" aria-selected={section === s.id} aria-label={s.label} onClick={() => pickSection(s.id)}>
+                  {s.icon}{!collapsed && <span>{s.short}</span>}
+                </button>
+              )
+              return collapsed ? <Tooltip key={s.id} label={s.label} side="bottom" style={{ display: 'flex', width: '100%' }}>{btn}</Tooltip> : btn
+            })}
+          </div>
+        )}
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1 }}>
+          {NAV_GROUPS.map((group, gi) => {
             const folded = !!group.fold && !collapsed && !openFolds.has(group.title) && !group.items.some((it) => isActive(it.path))
             return (
-              <div key={group.title || gi} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <div key={group.title || gi} style={{ display: 'flex', flexDirection: 'column', gap: 1, ...(group.section === 'all' ? { marginTop: 'auto' } : {}) }}>
                 {group.title && (group.fold && !collapsed ? (
                   <button type="button" className="dv2-nav-group dv2-nav-fold" aria-expanded={!folded} onClick={() => toggleFold(group.title)}>
                     <span>{group.title}</span><ChevronDown size={13} style={{ transform: folded ? 'rotate(90deg)' : undefined }} />
@@ -438,12 +489,6 @@ export function DashboardV2Layout() {
             )
           })}
         </nav>
-
-        {NAV_GROUPS.some((g) => g.pin) && (
-          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {NAV_GROUPS.filter((g) => g.pin).flatMap((g) => g.items).map(navButton)}
-          </div>
-        )}
       </aside>
 
       <div className="dv2-col" ref={colRef}>
@@ -520,7 +565,7 @@ export function DashboardV2Layout() {
                 <h3>{sheetMode === 'all' ? 'القائمة' : 'المزيد'}</h3>
                 <button type="button" className="dv2-icon-btn" onClick={() => setMoreOpen(false)} aria-label="إغلاق"><X size={18} /></button>
               </div>
-              {(sheetMode === 'all' ? NAV_GROUPS : moreGroups).map((g, gi) => (
+              {(sheetMode === 'all' ? VISIBLE_GROUPS : moreGroups).map((g, gi) => (
                 <div key={g.title || gi} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {g.title && <div className="dv2-nav-group">{g.title}</div>}
                   {g.items.map((it) => (
