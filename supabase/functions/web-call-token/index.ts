@@ -44,12 +44,12 @@ async function find(db: ReturnType<typeof createClient>, key: string): Promise<T
   return { company_id: w.company_id, agent_id: w.call_agent_id, origins: w.call_allowed_origins ?? [], direct_link: false, name: '', config: { color: w.color, position: corner, label: w.call_label, panel: { brand: w.color } } }
 }
 
-// A company may use paid features (calls) only with an active subscription: not a trial, status active, with start and end dates.
+// A company may use paid features (calls) only with an active subscription: not a trial, status active, with start and end dates, and not past the end date.
 // This is the same rule the dashboard uses to show the Free plan.
 async function isSubscribed(db: ReturnType<typeof createClient>, companyId: string | null): Promise<boolean> {
   if (!companyId) return false
   const { data } = await db.from('companies').select('status, subscription_status, subscription_start_date, subscription_end_date').eq('id', companyId).maybeSingle()
-  return Boolean(data && data.status !== 'trial' && data.subscription_status === 'active' && data.subscription_start_date && data.subscription_end_date)
+  return Boolean(data && data.status !== 'trial' && data.subscription_status === 'active' && data.subscription_start_date && data.subscription_end_date && data.subscription_end_date >= new Date().toISOString().slice(0, 10))
 }
 
 Deno.serve(async (req) => {

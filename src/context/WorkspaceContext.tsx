@@ -47,6 +47,7 @@ interface WorkspaceContextValue {
   accountError: string | null
   isDemo: boolean
   isSubscribed: boolean
+  planTier: string
   subscriptionStatus: string | null
   subscriptionStartDate: string | null
   subscriptionEndDate: string | null
@@ -86,6 +87,7 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
   const [accountLoading, setAccountLoading] = useState(true)
   const [accountError, setAccountError] = useState<string | null>(null)
   const [isSubscribed, setIsSubscribed] = useState(false)
+  const [planTier, setPlanTier] = useState('free')
   const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(null)
   const [subscriptionStartDate, setSubscriptionStartDate] = useState<string | null>(null)
   const [subscriptionEndDate, setSubscriptionEndDate] = useState<string | null>(null)
@@ -160,7 +162,7 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
 
         setUserEmail(user.email || '')
 
-        const companyColumns = 'id, name, owner_phone, owner_email, city, logo_url, business_type, clinic_settings, package_type, clinic_plan_code, status, subscription_status, subscription_start_date, subscription_end_date, monthly_usage_cycle_start, monthly_usage_cycle_end'
+        const companyColumns = 'id, name, owner_phone, owner_email, city, logo_url, business_type, clinic_settings, package_type, clinic_plan_code, plan_tier, status, subscription_status, subscription_start_date, subscription_end_date, monthly_usage_cycle_start, monthly_usage_cycle_end'
         const [companyRes, userRes] = await Promise.allSettled([
           supabase.from('companies').select(companyColumns).eq('auth_user_id', user.id).single(),
           supabase.from('users').select('full_name').eq('id', user.id).single(),
@@ -221,8 +223,9 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
         setSubscriptionEndDate(company?.subscription_end_date || null)
         setUsageCycleStart(company?.monthly_usage_cycle_start || null)
         setUsageCycleEnd(company?.monthly_usage_cycle_end || null)
-        const subscribed = Boolean(company && company.status !== 'trial' && company.subscription_status === 'active' && company.subscription_start_date && company.subscription_end_date)
+        const subscribed = Boolean(company && company.status !== 'trial' && company.subscription_status === 'active' && company.subscription_start_date && company.subscription_end_date && company.subscription_end_date >= new Date().toISOString().slice(0, 10))
         setIsSubscribed(subscribed)
+        setPlanTier(String((company as { plan_tier?: string } | null)?.plan_tier || 'free'))
         if (userRow?.full_name) setUserName(userRow.full_name)
         if (company?.clinic_plan_code || company?.package_type) {
           const pkg = (company.clinic_plan_code || company.package_type) as PackageType
@@ -313,7 +316,7 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <WorkspaceContext.Provider value={{ businessType, modules, hasModule, canOpen, can, packageType, setPackageType, companyName, userName, userEmail, companyPhone, companyEmail, companyCity, companyLogoUrl, companySettings, companyId, isOwner, staffRole, accountLoading, accountError, isDemo, isSubscribed, subscriptionStatus, subscriptionStartDate, subscriptionEndDate, usageCycleStart, usageCycleEnd, usageMetrics, usageSummary, refreshAccount: load, logout }}>
+    <WorkspaceContext.Provider value={{ businessType, modules, hasModule, canOpen, can, packageType, setPackageType, companyName, userName, userEmail, companyPhone, companyEmail, companyCity, companyLogoUrl, companySettings, companyId, isOwner, staffRole, accountLoading, accountError, isDemo, isSubscribed, planTier, subscriptionStatus, subscriptionStartDate, subscriptionEndDate, usageCycleStart, usageCycleEnd, usageMetrics, usageSummary, refreshAccount: load, logout }}>
       <ToastProvider>
         {children}
       </ToastProvider>

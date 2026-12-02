@@ -7,12 +7,12 @@ import { WG_CSS } from './widgets/widgetUi'
 
 // الخطط: three plans, monthly or yearly. Choosing one sends the team a request (there is no self-serve payment).
 
-interface Plan { key: string; name: string; sub: string; monthly: number; credits: number; popular?: boolean; extra: string; support: string }
+interface Plan { key: string; name: string; sub: string; monthly: number; setup: number; credits: number; popular?: boolean; extra: string; support: string }
 
 const PLANS: Plan[] = [
-  { key: 'starter', name: 'ستارتر', sub: 'للفرق الجاهزة للاستخدام الإنتاجي.', monthly: 450, credits: 300000, extra: 'كل مزايا الأساسي', support: 'دعم قياسي، حتى 3 أيام عمل' },
-  { key: 'pro', name: 'برو', sub: 'لسير العمل المتقدم والاستخدام الأعلى.', monthly: 800, credits: 550000, popular: true, extra: 'كل مزايا ستارتر', support: 'دعم ذو أولوية، حتى يومَي عمل' },
-  { key: 'scale', name: 'سكيل', sub: 'للفرق ذات الحجم الكبير وعمليات التوسع.', monthly: 1700, credits: 1250000, extra: 'كل مزايا برو', support: 'دعم ذو أولوية، حتى يوم عمل واحد' },
+  { key: 'starter', name: 'ستارتر', sub: 'للفرق الجاهزة للاستخدام الإنتاجي.', monthly: 650, setup: 1500, credits: 300000, extra: 'كل مزايا الأساسي', support: 'دعم قياسي، حتى 3 أيام عمل' },
+  { key: 'pro', name: 'برو', sub: 'لسير العمل المتقدم والاستخدام الأعلى.', monthly: 1200, setup: 2500, credits: 550000, popular: true, extra: 'كل مزايا ستارتر', support: 'دعم ذو أولوية، حتى يومَي عمل' },
+  { key: 'scale', name: 'سكيل', sub: 'للفرق ذات الحجم الكبير وعمليات التوسع.', monthly: 2400, setup: 4000, credits: 1250000, extra: 'كل مزايا برو', support: 'دعم ذو أولوية، حتى يوم عمل واحد' },
 ]
 const FEATURES = ['وكلاء صوتيون بالذكاء الاصطناعي بلا حدود', 'عدد غير محدود من أعضاء الفريق', 'تكامل مع واتساب', 'نظام تذاكر مدمج', 'إدارة جهات الاتصال', 'تحليلات مكالمات ديناميكية', 'الوصول إلى الواجهة البرمجية (API)']
 const YEARLY_DISCOUNT = 0.05
@@ -33,6 +33,7 @@ const CSS = `
 .pr-card h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--ink); } .pr-card .sub { margin: -8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; min-height: 44px; }
 .pr-price { display: flex; align-items: baseline; gap: 8px; } .pr-price b { font-size: 36px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; } .pr-price span { color: var(--muted); font-size: 13px; }
 .pr-note { color: var(--muted); font-size: 12px; min-height: 18px; }
+.pr-setup { display: flex; justify-content: space-between; gap: 10px; border-radius: 12px; background: var(--panel-2); padding: 10px 12px; font-size: 13px; } .pr-setup span { color: var(--muted); } .pr-setup b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .pr-credits { display: flex; justify-content: space-between; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 11px 0; font-size: 13.5px; } .pr-credits span { color: var(--muted); } .pr-credits b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .pr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 13.5px; color: var(--ink); line-height: 1.6; }
 .pr-list li { display: flex; gap: 9px; align-items: flex-start; } .pr-list svg { flex: none; margin-top: 3px; color: #16a34a; }
@@ -79,6 +80,7 @@ export function DashboardV2Pricing() {
                 <p className="sub">{p.sub}</p>
                 <div className="pr-price"><b>{nf.format(month)}</b><span>ريال / شهريًا</span></div>
                 <div className="pr-note">{yearly ? `يُدفع ${nf.format(total)} ريال سنويًا` : ''}</div>
+                <div className="pr-setup"><span>رسوم التأسيس (مرة واحدة)</span><b>{nf.format(p.setup)} ريال</b></div>
                 <div className="pr-credits"><span>الرصيد الشهري</span><b>{nf.format(p.credits)}</b></div>
                 <ul className="pr-list">
                   <li><Check size={15} />{p.extra}، بالإضافة إلى</li>
@@ -102,12 +104,13 @@ export function DashboardV2Pricing() {
                 <li><Check size={15} />رصيد: حسب الطلب</li>
                 <li><Check size={15} />كل ما في باقة سكيل، بالإضافة إلى</li>
                 <li><Check size={15} />اتفاقية مستوى خدمة مخصصة حسب احتياجك</li>
+                <li><Check size={15} />رسوم التأسيس: حسب الطلب</li>
                 <li><Check size={15} />الوصول إلى الواجهة البرمجية (API): حسب الطلب</li>
               </ul>
             </div>
           </section>
         </div>
-        <p className="pr-foot">بعد اختيار الخطة يصلك طلبك للفريق ويؤكد معك الاشتراك والدفع.</p>
+        <p className="pr-foot">الأسعار بالريال وبدون ضريبة القيمة المضافة. رسوم التأسيس تُدفع مرة واحدة عند الاشتراك. بعد اختيار الخطة يصلك طلبك للفريق ويؤكد معك الاشتراك والدفع.</p>
       </div>
     </NightPage>
   )

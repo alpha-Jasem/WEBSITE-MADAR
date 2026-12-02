@@ -43,7 +43,8 @@ export const ClinicOSSignup = () => {
     let live = true
     void (async () => {
       const { data: { session } } = await supabase.auth.getSession()
-      if (!session || !live) return
+      if (!live) return
+      if (!session) { setError('تعذّر الدخول عبر Google. حاول مرة أخرى.'); return }
       const uid = session.user.id
       const [own, staff] = await Promise.all([
         supabase.from('companies').select('id').eq('auth_user_id', uid).maybeSingle(),

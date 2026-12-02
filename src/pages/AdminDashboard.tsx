@@ -16,6 +16,7 @@ import { AdminAPI } from '../components/dashboard/admin/AdminAPI'
 import { AdminSalesBlitz } from '../components/dashboard/admin/AdminSalesBlitz'
 import { AdminOutreach } from '../components/dashboard/admin/AdminOutreach'
 import { AdminLeadHunter } from '../components/dashboard/admin/AdminLeadHunter'
+import { AdminLinkedIn } from '../components/dashboard/admin/AdminLinkedIn'
 import { AdminFinance } from '../components/dashboard/admin/AdminFinance'
 import { AdminCampaigns } from '../components/dashboard/admin/AdminCampaigns'
 import { AdminMarketers } from '../components/dashboard/admin/AdminMarketers'
@@ -58,6 +59,7 @@ export const AdminDashboard = () => {
         <Route path="outreach" element={<AdminOutreach />} />
         <Route path="lead-hunter" element={<AdminLeadHunter />} />
         <Route path="no-website" element={<AdminOutreach mode="no-website" />} />
+        <Route path="linkedin" element={<AdminLinkedIn />} />
         <Route path="finance" element={<AdminFinance />} />
         <Route path="campaigns" element={<AdminCampaigns />} />
         <Route path="marketers" element={<AdminMarketers />} />

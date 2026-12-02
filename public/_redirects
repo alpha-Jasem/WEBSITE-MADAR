@@ -7,6 +7,8 @@
 /company-profile-madar /company-profile-madar/index.html 200
 /appmadar https://madar.karzoun.chat/login 302!
 /appmadar/* https://madar.karzoun.chat/:splat 302!
+# The privacy policy link given to Google lives at /policy.
+/policy /privacy/ 301!
 # Public API and MCP on our own domain, forwarded to the API functions.
 /api/* https://aacnqiuwrpzgxhzdavaq.supabase.co/functions/v1/:splat 200!
 /* /index.html 200

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   User, CreditCard, LifeBuoy, LogOut, Settings,
 } from 'lucide-react'
+import { tierLabel } from '@/lib/planTiers'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { getOverallUsage, getUsageMetrics } from '@/lib/clinicOSProduct'
 import { ShellMenu, type MenuEntry } from './ShellMenu'
@@ -28,7 +29,7 @@ export function usePlanUsage() {
 
 /** The numbers the account menu and the billing page show: share used, and minutes total/remaining when the plan has call minutes. */
 export function useAccountUsage() {
-  const { packageType, isDemo, usageMetrics, isSubscribed } = useWorkspace()
+  const { packageType, isDemo, usageMetrics, isSubscribed, planTier } = useWorkspace()
   // Without a subscription the account is on the Free plan: nothing included, no credit, so nothing is shown as used or left.
   const free = !isDemo && !isSubscribed
   const metrics = isDemo ? getUsageMetrics(packageType) : usageMetrics
@@ -37,7 +38,7 @@ export function useAccountUsage() {
   const total = calls && calls.limit > 0 ? calls.limit : null
   const remaining = total != null && calls ? Math.max(0, total - calls.used) : null
   if (free) return { pct: 0, total: null, remaining: null, planName: 'مجانية', free }
-  return { pct, total, remaining, planName: 'ستارتر', free }
+  return { pct, total, remaining, planName: isDemo ? 'ستارتر' : tierLabel(planTier), free }
 }
 
 export const ACCOUNT_MENU_CSS = `
