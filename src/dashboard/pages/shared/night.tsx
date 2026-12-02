@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { motion } from 'framer-motion'
 
 /** True below the phone/tablet breakpoint the shell uses (900px), for props that can't take a media query. */
 export function useIsNarrow(maxWidth = 900) {
@@ -33,7 +34,9 @@ const NIGHT_PAGE_CSS = `
 .np-seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 2px; gap: 2px; flex-wrap: wrap; }
 .np-seg button { border: 0; background: none; padding: 4px 12px; border-radius: 7px; color: var(--muted); font-weight: 500; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .np-seg button:hover { color: var(--ink); }
-.np-seg button[aria-pressed="true"] { background: var(--raise); color: var(--ink); box-shadow: 0 0 0 1px var(--line-2); }
+.np-seg button { position: relative; transition: color 200ms; }
+.np-seg button[aria-pressed="true"] { color: var(--ink); }
+.np-seg-pill { position: absolute; inset: 0; border-radius: 7px; background: var(--raise); box-shadow: 0 0 0 1px var(--line-2); z-index: 0; }
 
 .np-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .np-kpis.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -154,10 +157,14 @@ export function Seg<T extends string | number>({ options, value, onChange, label
   onChange: (v: T) => void
   label: string
 }) {
+  const id = useId()
   return (
     <div className="np-seg" role="group" aria-label={label}>
       {options.map(([k, l]) => (
-        <button key={String(k)} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>{l}</button>
+        <button key={String(k)} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>
+          {value === k && <motion.span className="np-seg-pill" layoutId={`seg-${id}`} transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.8 }} />}
+          <span style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{l}</span>
+        </button>
       ))}
     </div>
   )

@@ -54,6 +54,9 @@ const SECTIONS: { id: Section; label: string; icon: ReactNode }[] = [
   { id: 'dev', label: 'المطورون', icon: <Code2 size={20} /> },
 ]
 
+/** The spring the sliding pills share: quick, soft, no bounce. */
+const PILL_SPRING = { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 } as const
+
 function readStored(key: string) {
   try { return localStorage.getItem(key) } catch { return null }
 }
@@ -95,7 +98,10 @@ export const SHELL_CSS = `
     color: #9A9A9A; cursor: pointer; transition: background 150ms, color 150ms; }
   .dv2-rail button svg { width: 20px; height: 20px; }
   .dv2-rail button:hover { color: #F4F4F4; background: rgba(255,255,255,.06); }
-  .dv2-rail button[aria-current="true"] { background: #2A2A2A; color: #F4F4F4; }
+  .dv2-rail button[aria-current="true"] { color: #F4F4F4; }
+  .dv2-rail button { position: relative; }
+  .dv2-rail button > svg { position: relative; z-index: 1; }
+  .dv2-rail .dv2-pill { border-radius: 13px; background: #2A2A2A; }
   .dv2-rail button:focus-visible { outline: 2px solid #F4F4F4; outline-offset: 2px; }
   .dv2-rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
   .dv2-side.is-collapsed .dv2-logo { justify-content: center; padding-inline: 0; }
@@ -131,8 +137,12 @@ export const SHELL_CSS = `
   .dv2-nav { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; color: var(--muted);
     font-weight: 500; font-size: 13.5px; border: 0; background: none; text-align: start; width: 100%; cursor: pointer; position: relative; flex: none; }
   .dv2-nav svg { flex: none; width: 16px; height: 16px; }
-  .dv2-nav:hover { background: var(--hover-bg); color: var(--ink); }
-  .dv2-nav.is-active { background: var(--ink); color: var(--side, #121212); font-weight: 500; }
+  .dv2-nav:hover:not(.is-active) { background: var(--hover-bg); color: var(--ink); }
+  .dv2-nav.is-active { color: var(--side, #121212); font-weight: 500; }
+  .dv2-nav > :not(.dv2-pill) { position: relative; z-index: 1; }
+  .dv2-nav { transition: color 220ms var(--ease-out); }
+  /* one light pill that slides from the old page to the new one */
+  .dv2-pill { position: absolute; inset: 0; border-radius: 8px; background: var(--ink); z-index: 0; }
   .dv2-nav.is-active .dv2-badge { background: var(--side, #121212); color: var(--ink); }
   .dv2-side.is-collapsed .dv2-nav { justify-content: center; padding: 0; }
   .dv2-badge { font-style: normal; font-size: 11px; background: var(--raise); color: var(--ink); border-radius: 999px; padding: 0 6px;
@@ -412,6 +422,7 @@ export function DashboardV2Layout() {
         aria-label={collapsed ? item.label : undefined}
         onClick={() => navigate(item.path)}
       >
+        {isActive(item.path) && <motion.span className="dv2-pill" layoutId={`dv2-nav-pill-${section}-${collapsed ? 'c' : 'o'}`} transition={PILL_SPRING} />}
         {item.icon}
         {!collapsed && <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>}
         {item.badge != null && <i className="dv2-badge">{item.badge}</i>}
@@ -463,16 +474,16 @@ export function DashboardV2Layout() {
         <img className="dv2-rail-logo" src="/logo-orbit.png" alt="مدار" />
         {sections.filter((s) => s.id !== 'dev').map((s) => (
           <Tooltip key={s.id} label={s.label} side="bottom">
-            <button type="button" aria-label={s.label} aria-current={section === s.id ? 'true' : undefined} onClick={() => pickSection(s.id)}>{s.icon}</button>
+            <button type="button" aria-label={s.label} aria-current={section === s.id ? 'true' : undefined} onClick={() => pickSection(s.id)}>{section === s.id && <motion.span className="dv2-pill" layoutId="dv2-rail-pill" transition={PILL_SPRING} />}{s.icon}</button>
           </Tooltip>
         ))}
         <div className="dv2-rail-foot">
           <Tooltip label="الدعم" side="top">
-            <button type="button" aria-label="الدعم" aria-current={path.startsWith(`${base}/help`) ? 'true' : undefined} onClick={() => navigate(`${base}/help`)}><Headset size={20} /></button>
+            <button type="button" aria-label="الدعم" aria-current={path.startsWith(`${base}/help`) ? 'true' : undefined} onClick={() => navigate(`${base}/help`)}>{path.startsWith(`${base}/help`) && <motion.span className="dv2-pill" layoutId="dv2-rail-pill" transition={PILL_SPRING} />}<Headset size={20} /></button>
           </Tooltip>
           {sections.some((s) => s.id === 'dev') && (
             <Tooltip label="المطورون" side="top">
-              <button type="button" aria-label="المطورون" aria-current={section === 'dev' ? 'true' : undefined} onClick={() => pickSection('dev')}><Code2 size={20} /></button>
+              <button type="button" aria-label="المطورون" aria-current={section === 'dev' ? 'true' : undefined} onClick={() => pickSection('dev')}>{section === 'dev' && <motion.span className="dv2-pill" layoutId="dv2-rail-pill" transition={PILL_SPRING} />}<Code2 size={20} /></button>
             </Tooltip>
           )}
         </div>

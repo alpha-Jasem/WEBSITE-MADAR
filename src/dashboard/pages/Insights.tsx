@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { BookOpen, MessageCircle, PhoneCall, PlugZap, Sparkles, Users } from 'lucide-react'
 import { useWorkspace } from '@/context/WorkspaceContext'
 import { useVoiceRead, type VoiceAgent } from '@/lib/queries/voicePlatform'
@@ -154,7 +155,7 @@ function InsightsShell({ tab, children, showAgent = true }: { tab: Tab; children
       <PageHead title={title} sub={sub} />
       <nav className="ins-tabs" aria-label="أقسام الرؤى">
         {(Object.keys(TAB_TITLE) as Tab[]).map((t) => (
-          <button key={t} type="button" aria-current={t === tab ? 'page' : undefined} onClick={() => navigate(`${base}/${TAB_PATH[t]}${f.query ? `?${f.query}` : ''}`)}>{TAB_TITLE[t][0]}</button>
+          <button key={t} type="button" aria-current={t === tab ? 'page' : undefined} onClick={() => navigate(`${base}/${TAB_PATH[t]}${f.query ? `?${f.query}` : ''}`)}>{TAB_TITLE[t][0]}{t === tab && <motion.i className="ins-line" layoutId="ins-tab-line" transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.8 }} />}</button>
         ))}
       </nav>
       <div className="np-filters">
@@ -176,7 +177,9 @@ const SHELL_CSS = `
 .ins-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .ins-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; color: var(--muted); font-weight: 500; font-size: 13.5px; cursor: pointer; white-space: nowrap; margin-bottom: -1px; }
 .ins-tabs button:hover { color: var(--ink); }
-.ins-tabs button[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+.ins-tabs button[aria-current="page"] { color: var(--ink); }
+.ins-tabs button { position: relative; transition: color 200ms; }
+.ins-line { position: absolute; inset-inline: 0; bottom: -1px; height: 2px; background: var(--ink); border-radius: 2px; }
 .ins-bars { display: flex; flex-direction: column; gap: 12px; }
 .ins-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 13px; }
 .ins-bar-row > span { color: var(--text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
