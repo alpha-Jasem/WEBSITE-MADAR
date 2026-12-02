@@ -213,7 +213,7 @@ export function DashboardV2Layout() {
   useSystemChrome('#0F0F0F')
   const navigate = useNavigate()
   const location = useLocation()
-  const { companyId, isDemo, accountError, refreshAccount, businessType, hasModule, canOpen, can, companyName, isOwner, accountLoading, companySettings } = useWorkspace()
+  const { companyId, isDemo, accountError, refreshAccount, businessType, hasModule, canOpen, can, companyName, isOwner, accountLoading, companySettings, isSubscribed } = useWorkspace()
   const showBookings = hasModule('bookings')
   // Theme preference: light / dark / follow the system ("تلقائي"), set from the account menu.
   const [themePref, setThemePref] = useState<ThemePref>(() => {
@@ -259,7 +259,8 @@ export function DashboardV2Layout() {
   // The signup page leaves a flag so the entry scene also plays when a brand-new account lands on the onboarding page.
   const [playIntro, setPlayIntro] = useState(() => { try { return sessionStorage.getItem('madar_entry') === '1' } catch { return false } })
   const endIntro = useCallback(() => { try { sessionStorage.removeItem('madar_entry') } catch { /* storage unavailable */ } setPlayIntro(false) }, [])
-  const needsGate = !isDemo && !!companyId && isOwner && !accountLoading && !onOnboarding && !companySettings?.onboarded
+  // Only a subscribed owner is sent there: a free account can't create an agent, so it lands on the dashboard and its pricing page instead.
+  const needsGate = !isDemo && !!companyId && isOwner && !accountLoading && !onOnboarding && !companySettings?.onboarded && isSubscribed
   useEffect(() => {
     if (!needsGate || !companyId || checkedFor === companyId) return
     let live = true
@@ -311,7 +312,7 @@ export function DashboardV2Layout() {
   const ALL_NAV_GROUPS: { title: string; section: Section | 'all'; fold?: boolean; items: NavItem[] }[] = [
     { title: 'الرؤى', section: 'cx', items: [
       { label: 'نظرة عامة', short: 'الرئيسية', path: base, icon: <LayoutDashboard size={16} /> },
-      { label: 'رؤى الذكاء الاصطناعي', short: 'الرؤى', path: `${base}/insights/ai`, icon: <Sparkles size={16} />, module: 'voice' },
+      { label: 'رؤى مدار', short: 'الرؤى', path: `${base}/insights/ai`, icon: <Sparkles size={16} />, module: 'voice' },
     ] },
     { title: 'المكالمات', section: 'cx', items: [
       { label: 'خدمات الوارد', short: 'الوارد', path: `${base}/inbound-services`, icon: <PhoneIncoming size={16} />, module: 'voice', perm: 'integrations.manage' },

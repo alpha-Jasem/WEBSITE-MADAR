@@ -4,6 +4,7 @@ import { LanguageProvider } from './context/LanguageContext'
 import { WorkspaceProvider, useWorkspace } from './context/WorkspaceContext'
 import { ProtectedRoute } from './components/shared/ProtectedRoute'
 import { ModuleRoute, PermissionRoute } from './dashboard/components/ModuleRoute'
+import { SubscriptionGate } from './dashboard/components/SubscribeDialog'
 import { ErrorBoundary, reloadForFreshAssets } from './components/shared/ErrorBoundary'
 import { Login } from './pages/Login'
 import { SitePreview } from './pages/SitePreview'
@@ -126,7 +127,7 @@ const DashboardV2EmailInbox        = lazy(() => import('./dashboard/pages/InboxC
 /** Home: the insights overview for companies with voice agents, the workspace page for the others. */
 function DashboardHome() {
   const { canOpen } = useWorkspace()
-  return canOpen('voice') ? <DashboardV2InsightsOverview /> : <DashboardV2Home />
+  return canOpen('voice') ? <SubscriptionGate title="الرؤى"><DashboardV2InsightsOverview /></SubscriptionGate> : <DashboardV2Home />
 }
 
 // The dashboard is mounted twice — once for real tenants and once for the
@@ -138,11 +139,11 @@ const dashboardChildRoutes = (
     {/* Pages tied to an industry module redirect home when the company doesn't have it. */}
     <Route index element={<DashboardHome />} />
     <Route path="overview" element={<DashboardV2Home />} />
-    <Route path="insights" element={<ModuleRoute module="voice"><DashboardV2InsightsOverview /></ModuleRoute>} />
-    <Route path="insights/agents" element={<ModuleRoute module="voice"><DashboardV2InsightsAgents /></ModuleRoute>} />
-    <Route path="insights/voice" element={<ModuleRoute module="voice"><DashboardV2InsightsVoice /></ModuleRoute>} />
-    <Route path="insights/whatsapp" element={<ModuleRoute module="voice"><DashboardV2InsightsWhatsApp /></ModuleRoute>} />
-    <Route path="insights/ai" element={<ModuleRoute module="voice"><DashboardV2InsightsAI /></ModuleRoute>} />
+    <Route path="insights" element={<ModuleRoute module="voice"><SubscriptionGate title="الرؤى"><DashboardV2InsightsOverview /></SubscriptionGate></ModuleRoute>} />
+    <Route path="insights/agents" element={<ModuleRoute module="voice"><SubscriptionGate title="الرؤى"><DashboardV2InsightsAgents /></SubscriptionGate></ModuleRoute>} />
+    <Route path="insights/voice" element={<ModuleRoute module="voice"><SubscriptionGate title="الرؤى"><DashboardV2InsightsVoice /></SubscriptionGate></ModuleRoute>} />
+    <Route path="insights/whatsapp" element={<ModuleRoute module="voice"><SubscriptionGate title="الرؤى"><DashboardV2InsightsWhatsApp /></SubscriptionGate></ModuleRoute>} />
+    <Route path="insights/ai" element={<ModuleRoute module="voice"><SubscriptionGate title="رؤى مدار"><DashboardV2InsightsAI /></SubscriptionGate></ModuleRoute>} />
     <Route path="instagram" element={<ModuleRoute module="conversations"><DashboardV2Instagram /></ModuleRoute>} />
     <Route path="email-inbox" element={<ModuleRoute module="conversations"><DashboardV2EmailInbox /></ModuleRoute>} />
     <Route path="bookings" element={<ModuleRoute module="bookings"><DashboardV2Bookings /></ModuleRoute>} />
@@ -181,7 +182,7 @@ const dashboardChildRoutes = (
     <Route path="whatsapp-analytics" element={<Navigate to="../insights/whatsapp" replace />} />
     <Route path="agents" element={<PermissionRoute permission="agent.settings"><DashboardV2AgentsList /></PermissionRoute>} />
     <Route path="agents/:agentId/edit" element={<PermissionRoute permission="agent.settings"><DashboardV2AgentEditor /></PermissionRoute>} />
-    <Route path="agents/new" element={<PermissionRoute permission="agent.settings"><DashboardV2AgentEditor /></PermissionRoute>} />
+    <Route path="agents/new" element={<PermissionRoute permission="agent.settings"><SubscriptionGate title="إنشاء الوكلاء"><DashboardV2AgentEditor /></SubscriptionGate></PermissionRoute>} />
     {/* The older channel/hours settings page, off the menu, still reachable by link. */}
     <Route path="agent-settings" element={<PermissionRoute permission="agent.settings"><DashboardV2Agents /></PermissionRoute>} />
     <Route path="knowledge-base" element={<ModuleRoute module="knowledge_base"><DashboardV2KnowledgeBase /></ModuleRoute>} />

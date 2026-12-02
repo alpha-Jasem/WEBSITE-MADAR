@@ -59,6 +59,13 @@ async function nabrah(path: string, key: string, init: RequestInit = {}) {
   return text ? JSON.parse(text) : null
 }
 
+/** A paid plan that is still running (same rule as the dashboard and the call functions). */
+async function isSubscribed(db: ReturnType<typeof createClient>, companyId: string | null): Promise<boolean> {
+  if (!companyId) return false
+  const { data } = await db.from('companies').select('status, subscription_status, subscription_start_date, subscription_end_date').eq('id', companyId).maybeSingle()
+  return Boolean(data && data.status !== 'trial' && data.subscription_status === 'active' && data.subscription_start_date && data.subscription_end_date && data.subscription_end_date >= new Date().toISOString().slice(0, 10))
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
@@ -121,6 +128,7 @@ Deno.serve(async (req) => {
     if (op === 'voices') return json({ voices: await nabrah('/agent/voices', key) })
 
     if (op === 'create') {
+      if (!admin && !(await isSubscribed(db, companyId))) return json({ error: 'subscription_required' }, 402)
       const fields = pick(body?.fields)
       if (!String(fields.name ?? '').trim()) return json({ error: 'name required' }, 400)
       const created = await nabrah('/agent', key, { method: 'POST', body: JSON.stringify({ agent_type: 'basic', stack: 'latest', languages: ['ar'], ...fields }) })
@@ -167,6 +175,7 @@ Deno.serve(async (req) => {
     }
 
     if (op === 'copy') {
+      if (!admin && !(await isSubscribed(db, companyId))) return json({ error: 'subscription_required' }, 402)
       const current = await nabrah(`/agent/${agentId}`, key)
       const copyBody = { ...toBody(current ?? {}), name: `نسخة من ${String(current?.name ?? '')}`.slice(0, 120) }
       const created = await nabrah('/agent', key, { method: 'POST', body: JSON.stringify(copyBody) })

@@ -140,6 +140,13 @@ function sumParts(parts: any[]): any {
   return out
 }
 
+/** A paid plan that is still running (same rule as the dashboard and the call functions). */
+async function isSubscribed(db: ReturnType<typeof createClient>, companyId: string | null): Promise<boolean> {
+  if (!companyId) return false
+  const { data } = await db.from('companies').select('status, subscription_status, subscription_start_date, subscription_end_date').eq('id', companyId).maybeSingle()
+  return Boolean(data && data.status !== 'trial' && data.subscription_status === 'active' && data.subscription_start_date && data.subscription_end_date && data.subscription_end_date >= new Date().toISOString().slice(0, 10))
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
@@ -204,6 +211,7 @@ Deno.serve(async (req) => {
       catch { return json({ url: null }) }
     }
     if (op === 'voice_insights') {
+      if (!admin && !(await isSubscribed(db, companyId))) return json({ error: 'subscription_required' }, 402)
       // Call insights for a range. A company sees only its linked agents (summed when it has several);
       // an admin with no company and no agent sees the whole workspace.
       const days = Math.min(Math.max(Number(body?.days) || 7, 1), 366)
@@ -224,6 +232,7 @@ Deno.serve(async (req) => {
       return json(sumInsights(parts))
     }
     if (op === 'insights') {
+      if (!admin && !(await isSubscribed(db, companyId))) return json({ error: 'subscription_required' }, 402)
       // The insights pages: overview, agents (one row per agent) or whatsapp, for a range of days.
       // A company sees only its linked agents: agent rows are filtered, the other kinds are fetched per agent and added up.
       const kind = String(body?.kind ?? '')

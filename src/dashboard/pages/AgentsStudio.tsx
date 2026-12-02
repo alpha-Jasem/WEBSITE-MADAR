@@ -5,6 +5,7 @@ import { useWorkspace } from '@/context/WorkspaceContext'
 import { agentWrite, useVoiceRead, voiceRead, type VoiceAgent } from '@/lib/queries/voicePlatform'
 import { Badge, Button, Card, Dialog, Input, Select, Switch } from '@/dashboard/components/primitives'
 import { EmptyState, useToast } from '@/dashboard/components/uiExtras'
+import { requestSubscription } from '@/dashboard/components/SubscribeDialog'
 import { NightPage, PageHead } from './shared/night'
 import { CallPanel } from '@/dashboard/components/CallPanel'
 import { useWebCall } from './VoicePlatformPages'
@@ -77,7 +78,7 @@ function useAgentList() {
 
 // ---------------------------------------------------------------- list
 export function DashboardV2AgentsList() {
-  const { isDemo } = useWorkspace()
+  const { isDemo, isSubscribed } = useWorkspace()
   const navigate = useNavigate()
   const pushToast = useToast()
   const base = isDemo ? '/demo-review' : '/dashboard'
@@ -89,6 +90,7 @@ export function DashboardV2AgentsList() {
   const [, force] = useState(0)
 
   async function copy(a: Agent) {
+    if (!isDemo && !isSubscribed) { requestSubscription(); return }
     if (isDemo) { demoAgents = [...demoAgents, { ...a, agent_id: `demo-${Date.now()}`, name: `نسخة من ${a.name}`, created_at: new Date().toISOString() }]; force((n) => n + 1); return }
     setBusy(a.agent_id)
     try { await agentWrite('copy', { agent_id: a.agent_id }); pushToast({ kind: 'success', title: 'انسخ الوكيل' }); reload() }
@@ -113,7 +115,7 @@ export function DashboardV2AgentsList() {
           <p>أنشئ وأدر وكلاء المحادثة لهذه المساحة.</p>
           {!loading && <span className="ag-count"><b className="nx-num">{agents.length}</b> وكلاء في هذه المساحة</span>}
         </div>
-        <button type="button" className="ag-new" onClick={() => navigate(`${base}/agents/new`)}><Plus size={16} /> وكيل جديد</button>
+        <button type="button" className="ag-new" onClick={() => { if (!isDemo && !isSubscribed) requestSubscription(); else navigate(`${base}/agents/new`) }}><Plus size={16} /> وكيل جديد</button>
       </div>
       {agents.length > 0 && (
         <div className="ag-search"><label><Search size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث في الوكلاء…" aria-label="بحث في الوكلاء" /></label></div>

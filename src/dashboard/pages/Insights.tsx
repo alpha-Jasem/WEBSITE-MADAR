@@ -13,7 +13,7 @@ import { Donut } from './HomeWidgets'
 // «الرؤى»: how the company's agents served its customers, read from the voice platform's insights
 // through nabrah-read (op insights / voice_insights). A company only ever sees its own agents.
 // Four tabs share one filter (agent + period, kept in the address): overview, agents, calls, WhatsApp.
-// «رؤى الذكاء الاصطناعي» is built here from the company's own numbers, never from the whole platform.
+// «رؤى مدار» is built here from the company's own numbers, never from the whole platform.
 
 type Days = 7 | 30 | 90
 type Tab = 'overview' | 'agents' | 'voice' | 'whatsapp'
@@ -520,7 +520,7 @@ export function DashboardV2InsightsWhatsApp() {
   return <InsightsShell tab="whatsapp">{body}</InsightsShell>
 }
 
-/* ---------------- رؤى الذكاء الاصطناعي ---------------- */
+/* ---------------- رؤى مدار ---------------- */
 
 /** Findings and next steps worked out from the company's own numbers: the last 7 days against the last 30. */
 export function DashboardV2InsightsAI() {
@@ -597,7 +597,7 @@ export function DashboardV2InsightsAI() {
     <NightPage>
       <style>{SHELL_CSS}</style>
       <div className="ins-eyebrow">الرؤى</div>
-      <PageHead title="رؤى الذكاء الاصطناعي" sub="ما تغيّر في محادثات مساحتك هذا الأسبوع مقارنة بالمعتاد، وما ينبغي فعله." />
+      <PageHead title="رؤى مدار" sub="ما تغيّر في محادثات مساحتك هذا الأسبوع مقارنة بالمعتاد، وما ينبغي فعله." />
       {body}
     </NightPage>
   )

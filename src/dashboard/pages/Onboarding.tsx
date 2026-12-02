@@ -94,7 +94,7 @@ function cleanSite(raw: string): string {
 }
 
 export function DashboardV2Onboarding() {
-  const { companyId, isDemo, companyName, companySettings, refreshAccount, logout } = useWorkspace()
+  const { companyId, isDemo, isSubscribed, companyName, companySettings, refreshAccount, logout } = useWorkspace()
   const navigate = useNavigate()
   const pushToast = useToast()
   const base = isDemo ? '/demo-review' : '/dashboard'
@@ -167,6 +167,8 @@ export function DashboardV2Onboarding() {
 
   async function create() {
     if (!plan) return
+    // A free account designs its agent here, but creating it needs a plan.
+    if (!isDemo && !isSubscribed) { pushToast({ kind: 'info', title: 'إنشاء الوكيل يحتاج اشتراكًا. اختر باقة وكمّل.' }); navigate('/dashboard/pricing'); return }
     setError(''); setStep('creating'); setBusy(true)
     const decisions = plan.questions.map((q, i) => `- ${q.q} ← ${q.options[answers[i]]?.label ?? ''}`).join('\n')
     const fields = {
