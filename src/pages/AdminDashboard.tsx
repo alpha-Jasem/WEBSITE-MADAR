@@ -18,6 +18,7 @@ import { AdminOutreach } from '../components/dashboard/admin/AdminOutreach'
 import { AdminLinkedIn } from '../components/dashboard/admin/AdminLinkedIn'
 import { AdminFinance } from '../components/dashboard/admin/AdminFinance'
 import { AdminCampaigns } from '../components/dashboard/admin/AdminCampaigns'
+import { AdminSocial } from '../components/dashboard/admin/AdminSocial'
 import { AdminMarketers } from '../components/dashboard/admin/AdminMarketers'
 import { AdminTeamOps } from '../components/dashboard/admin/AdminTeamOps'
 import { AdminLibrary } from '../components/dashboard/admin/AdminLibrary'
@@ -60,6 +61,7 @@ export const AdminDashboard = () => {
         <Route path="linkedin" element={<AdminLinkedIn />} />
         <Route path="finance" element={<AdminFinance />} />
         <Route path="campaigns" element={<AdminCampaigns />} />
+        <Route path="social" element={<AdminSocial />} />
         <Route path="marketers" element={<AdminMarketers />} />
         <Route path="faisal" element={<Navigate to="/admin" replace />} />
         <Route path="team" element={<AdminTeamOps />} />
